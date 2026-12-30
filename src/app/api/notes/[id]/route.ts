@@ -17,7 +17,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const note = rows[0];
   const fileUrl =
     note?.file_id && user && gate.visibility !== "everyone"
-      ? signFileUrl(String(note.file_id), user.id)
+      ? await signFileUrl(String(note.file_id), user.id)
       : note?.file_id
         ? `/api/files/${note.file_id}`
         : null;

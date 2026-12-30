@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { sql, sqlAs } from "./db";
+import { signingKey } from "./signing-key";
 import type { CampusUser } from "./session";
 
 export const VISIBILITIES = ["just_me", "specific", "circle", "everyone"] as const;
@@ -11,8 +12,6 @@ export type AudienceInput = {
   batches?: string[];
   groupIds?: string[];
 };
-
-const secret = () => process.env.UPLOAD_SIGNING_KEY || "campusly-local-upload";
 
 export function isVisibility(value: string): value is Visibility {
   return (VISIBILITIES as readonly string[]).includes(value);
@@ -261,15 +260,15 @@ export async function noteForUpload(uploadId: string) {
   return rows[0] ?? null;
 }
 
-export function signFileUrl(fileId: string, userId: string, ttlMs = 5 * 60 * 1000) {
+export async function signFileUrl(fileId: string, userId: string, ttlMs = 5 * 60 * 1000) {
   const exp = Date.now() + ttlMs;
-  const sig = createHmac("sha256", secret()).update(`${fileId}.${exp}.${userId}`).digest("hex");
+  const sig = createHmac("sha256", await signingKey()).update(`${fileId}.${exp}.${userId}`).digest("hex");
   return `/api/files/${fileId}?exp=${exp}&uid=${encodeURIComponent(userId)}&sig=${sig}`;
 }
 
-export function verifyFileSig(fileId: string, userId: string, exp: number, sig: string) {
+export async function verifyFileSig(fileId: string, userId: string, exp: number, sig: string) {
   if (!exp || Date.now() > exp) return false;
-  const expected = createHmac("sha256", secret()).update(`${fileId}.${exp}.${userId}`).digest("hex");
+  const expected = createHmac("sha256", await signingKey()).update(`${fileId}.${exp}.${userId}`).digest("hex");
   const a = Buffer.from(expected);
   const b = Buffer.from(sig);
   return a.length === b.length && timingSafeEqual(a, b);

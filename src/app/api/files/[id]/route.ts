@@ -29,7 +29,7 @@ async function authorize(request: Request, id: string) {
     return { ok: true as const };
   }
   if (!(await canViewNote(user, note))) return { ok: false as const, status: 403 };
-  if (!user || uid !== user.id || !verifyFileSig(id, uid, exp, sig)) {
+  if (!user || uid !== user.id || !(await verifyFileSig(id, uid, exp, sig))) {
     return { ok: false as const, status: 403 };
   }
   return { ok: true as const };

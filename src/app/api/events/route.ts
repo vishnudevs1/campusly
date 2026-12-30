@@ -8,7 +8,7 @@ import { clientIp, rateLimit, tooMany } from "@/lib/rate-limit";
 export async function GET(request: Request) {
   const college = new URL(request.url).searchParams.get("college") || "col-vgu";
   const rows = await sql(
-    `select id, title, starts_at, place, going from events where college_id = $1 order by starts_at asc, id asc limit 20`,
+    `select id, title, starts_at, place, going, official from events where college_id = $1 order by starts_at asc, id asc limit 20`,
     [college],
   );
   return NextResponse.json({ items: rows }, { headers: { "cache-control": "public, s-maxage=30, stale-while-revalidate=120" } });
@@ -55,8 +55,8 @@ export async function POST(request: Request) {
   }
   const id = `evt-${crypto.randomUUID()}`;
   await sql(
-    `insert into events (id, author_id, title, description, starts_at, place, campus, category, college_id, attached_snippet_id)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    `insert into events (id, author_id, title, description, starts_at, place, campus, category, college_id, attached_snippet_id, official)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false)`,
     [id, user.id, title, body.description ?? "", body.startsAt, body.place || "Campus", body.campus || user.college || "VGU Jaipur", body.category || "Tech", college, body.attachedSnippetId || null],
   );
   await sql(

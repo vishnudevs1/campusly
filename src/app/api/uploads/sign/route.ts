@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   }
   const id = crypto.randomUUID();
   const expires = Date.now() + 5 * 60 * 1000;
-  const token = signUpload(id, expires);
+  const token = await signUpload(id, expires);
   await sql(
     `insert into upload_tickets (id, college_id, owner_id, kind, mime, file_name, size, token_hash, expires_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,to_timestamp($9 / 1000.0))`,

@@ -57,6 +57,9 @@ describe("api endpoints", () => {
     const eventBody = (await event.json()) as { id: string };
     const eventPage = await api(`/events/${eventBody.id}`, {}, cookie);
     expect(await eventPage.text()).toContain("ATTACHED STARTER SNIPPET");
+    const listed = await api("/api/events");
+    const listedBody = (await listed.json()) as { items: Array<{ id: string; official: boolean }> };
+    expect(listedBody.items.find((item) => item.id === eventBody.id)?.official).toBe(false);
     expect(snippetBody.id).toMatch(/^snip-/);
   });
 

@@ -87,7 +87,7 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
   const fileUrl = note.file_id
     ? note.visibility === "everyone" || !user
       ? `/api/files/${note.file_id}`
-      : signFileUrl(note.file_id, user.id)
+      : await signFileUrl(note.file_id, user.id)
     : "";
 
   return (

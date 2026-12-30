@@ -7,7 +7,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   const url = new URL(request.url);
   const expires = Number(url.searchParams.get("expires"));
   const token = url.searchParams.get("token") ?? "";
-  if (!verifyUpload(id, expires, token)) {
+  if (!(await verifyUpload(id, expires, token))) {
     return NextResponse.json({ error: "Upload ticket expired" }, { status: 401 });
   }
   const tickets = await sql<{ mime: string; size: number; file_name: string; owner_id: string; kind: string; college_id: string }>(
