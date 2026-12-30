@@ -1,11 +1,28 @@
 import { randomBytes } from "node:crypto";
 import { sqlAs } from "./db";
+import { appStage } from "./stage";
 
 let cached: string | null = null;
+
+export function uploadSigningFallbackAllowed() {
+  return process.env.NODE_ENV !== "production" || appStage() === "preview";
+}
+
+export function uploadSigningRequired() {
+  return !uploadSigningFallbackAllowed();
+}
+
+export function uploadSigningReady() {
+  if (process.env.UPLOAD_SIGNING_KEY?.trim()) return true;
+  return uploadSigningFallbackAllowed();
+}
 
 export async function signingKey() {
   const fromEnv = process.env.UPLOAD_SIGNING_KEY?.trim();
   if (fromEnv) return fromEnv;
+  if (!uploadSigningFallbackAllowed()) {
+    throw new Error("UPLOAD_SIGNING_KEY is required in production unless APP_STAGE=preview");
+  }
   if (cached) return cached;
   const existing = await sqlAs<{ value: string }>(
     { id: "system", role: "admin" },

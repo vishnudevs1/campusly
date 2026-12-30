@@ -12,7 +12,7 @@ export async function enqueue(kind: string, payload: unknown, collegeId = "col-v
   return id;
 }
 
-export async function drainJobs(limit = 8) {
+export async function drainJobs(limit = 8, options: { pollNotices?: boolean } = {}) {
   const { fireDueReminders } = await import("./planner");
   const { archiveExpiredLostFound } = await import("./lost-found");
   await fireDueReminders();
@@ -22,11 +22,13 @@ export async function drainJobs(limit = 8) {
   await markOverdueBooks();
   await fireLibraryAlerts();
   await fireFormReminders();
-  const { pollNoticeSources } = await import("./notices");
-  try {
-    await pollNoticeSources();
-  } catch {
-    /* public VGU pages can be unreachable during tests or outages */
+  if (options.pollNotices !== false) {
+    const { pollNoticeSources } = await import("./notices");
+    try {
+      await pollNoticeSources();
+    } catch {
+      /* public VGU pages can be unreachable during tests or outages */
+    }
   }
 
   const jobs = await sql<{ id: string; kind: string; payload: Record<string, string>; attempts: number }>(
@@ -54,6 +56,15 @@ export async function drainJobs(limit = 8) {
       }
       if (job.kind === "reminder-tick") {
         await fireDueReminders();
+      }
+      if (job.kind === "push-deliver") {
+        const { sendPushToUser } = await import("./push");
+        await sendPushToUser(String(payload.userId || ""), {
+          title: String(payload.title || "Campusly"),
+          body: String(payload.body || ""),
+          href: String(payload.href || "/planner"),
+          reminderId: payload.reminderId ? String(payload.reminderId) : undefined,
+        });
       }
       await sql("update jobs set status = 'done' where id = $1", [job.id]);
     } catch (error) {
@@ -87,6 +98,7 @@ async function runLinkCheck(payload: Record<string, string>) {
     ],
   );
   publish(payload.conversationId, { type: "message", id: payload.messageId });
+  cacheInvalidate(`chat:${payload.conversationId}:`);
   cacheInvalidate("feed:");
 }
 

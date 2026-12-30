@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { sql } from "@/lib/db";
 import { lostFoundEnabled } from "@/lib/flags";
 import { LOST_CATEGORIES } from "@/lib/lost-found";
+import { lostFoundSamplesVisible } from "@/lib/lost-found-seed";
 
 export const dynamic = "force-dynamic";
 
@@ -26,13 +27,15 @@ export default async function LostFoundPage({
     photo_id: string | null;
     author: string;
     author_role: string;
+    sample: boolean;
   }>(
-    `select i.id, i.item, i.kind, i.category, i.place, i.collect_at, i.status, i.photo_id, u.name as author, u.role as author_role
+    `select i.id, i.item, i.kind, i.category, i.place, i.collect_at, i.status, i.photo_id, i.sample, u.name as author, u.role as author_role
      from lost_found_items i join users u on u.id = i.author_id
      where i.deleted_at is null and i.hidden = false and i.status <> 'archived'
        and ($1 = '' or i.category = $1) and ($2 = '' or i.kind = $2)
+       and ($3::boolean or i.sample = false)
      order by i.created_at desc`,
-    [category, kind],
+    [category, kind, lostFoundSamplesVisible()],
   );
   return (
     <div className="page lost-found-page">
@@ -68,7 +71,10 @@ export default async function LostFoundPage({
             <strong>
               <span className="lost-found-dot" /> {item.item}
             </strong>
-            <span className="chip">{item.status}</span>
+            <span className="row">
+              {item.sample ? <span className="chip">Sample</span> : null}
+              <span className="chip">{item.status}</span>
+            </span>
           </div>
           <div className="caption muted">
             {item.kind} · {item.category} · {item.place} · collect at {item.collect_at}

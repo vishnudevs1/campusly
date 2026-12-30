@@ -24,12 +24,19 @@ async function waitFor(url) {
 await run("npx", ["tsc", "--noEmit"]);
 await run("npx", ["eslint"]);
 await run("npx", ["vitest", "run", "tests/unit"]);
-await run("npm", ["run", "build"], { DATABASE_URL: "" });
+const localSigningKey = process.env.UPLOAD_SIGNING_KEY || "verify-local-upload-signing-key";
+await run("npm", ["run", "build"], { DATABASE_URL: "", UPLOAD_SIGNING_KEY: localSigningKey });
 
 const port = "3010";
-const server = spawn("npx", ["next", "start", "--port", port], {
+const server = spawn("node", ["scripts/start.mjs"], {
   stdio: "inherit",
-  env: { ...process.env, DATABASE_URL: "", PORT: port, APP_STAGE: process.env.APP_STAGE || "pilot" },
+  env: {
+    ...process.env,
+    DATABASE_URL: "",
+    PORT: port,
+    APP_STAGE: process.env.APP_STAGE || "pilot",
+    UPLOAD_SIGNING_KEY: localSigningKey,
+  },
 });
 
 try {

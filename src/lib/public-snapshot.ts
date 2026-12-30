@@ -1,5 +1,7 @@
-import { sql } from "@/lib/db";
+import { sqlAs } from "@/lib/db";
 import { UNIFEST_PROGRAMME } from "@/seed/vgu-events";
+
+const publicSql = <T,>(text: string, params: unknown[] = []) => sqlAs<T>(null, text, params);
 
 export const PUBLIC_REVALIDATE_SECONDS = 30;
 
@@ -60,14 +62,14 @@ export function publicDbReads() {
 
 async function loadSnapshot(): Promise<Snapshot> {
   store.publicDbReads = (store.publicDbReads ?? 0) + 1;
-  const events = await sql<Omit<PublicEvent, "days" | "slots" | "venues" | "photos" | "programme">>(
+  const events = await publicSql<Omit<PublicEvent, "days" | "slots" | "venues" | "photos" | "programme">>(
     `select id, title, description, starts_at, ends_at, place, campus, category, host, source_url, multi_day
      from events where college_id = 'col-vgu'`,
   );
-  const days = await sql<{ id: string; event_id: string; day_date: string; label: string; summary: string }>(
+  const days = await publicSql<{ id: string; event_id: string; day_date: string; label: string; summary: string }>(
     "select id, event_id, day_date::text as day_date, label, summary from event_days order by sort_order, day_date",
   );
-  const slots = await sql<{
+  const slots = await publicSql<{
     id: string;
     event_id: string;
     day_id: string;
@@ -76,22 +78,22 @@ async function loadSnapshot(): Promise<Snapshot> {
     venue: string;
     detail: string;
   }>("select id, event_id, day_id, time_label, title, venue, detail from event_slots order by sort_order");
-  const venues = await sql<{ id: string; event_id: string; name: string; detail: string }>(
+  const venues = await publicSql<{ id: string; event_id: string; name: string; detail: string }>(
     "select id, event_id, name, detail from event_venues order by sort_order",
   );
-  const photos = await sql<{
+  const photos = await publicSql<{
     id: string;
     event_id: string;
     image_url: string | null;
     upload_id: string | null;
     caption: string;
   }>("select id, event_id, image_url, upload_id, caption from event_photos order by created_at desc");
-  const notes = await sql<PublicNote>(
+  const notes = await publicSql<PublicNote>(
     `select n.id, n.title, n.body, n.pages, n.rating, n.saves, n.file_id, u.name as author
      from notes n join users u on u.id = n.author_id
      where n.visibility = 'everyone' and n.deleted_at is null and n.hidden = false`,
   );
-  const snippets = await sql<PublicSnippet>(
+  const snippets = await publicSql<PublicSnippet>(
     `select s.id, s.title, s.code, s.language, u.name as author
      from snippets s join users u on u.id = s.author_id
      where s.visibility = 'everyone' and s.deleted_at is null and s.hidden = false`,

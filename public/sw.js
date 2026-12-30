@@ -1,5 +1,5 @@
-const SHELL = "campusly-shell-v1";
-const PAGES = "campusly-pages-v1";
+const SHELL = "campusly-shell-v2";
+const PAGES = "campusly-pages-v2";
 const SHELL_URLS = ["/", "/home", "/notes", "/events", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -13,13 +13,45 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  const data = event.data ? event.data.json() : { title: "Campusly", body: "You have a reminder" };
-  event.waitUntil(self.registration.showNotification(data.title || "Campusly", { body: data.body || "", data }));
+  let data = { title: "Campusly", body: "You have a reminder" };
+  try {
+    if (event.data) data = event.data.json();
+  } catch {
+    data = { title: "Campusly", body: event.data ? event.data.text() : "You have a reminder" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Campusly", {
+      body: data.body || "",
+      data,
+      actions: data.reminderId
+        ? [
+            { action: "snooze-10m", title: "Snooze 10 min" },
+            { action: "snooze-1h", title: "Snooze 1 hour" },
+            { action: "snooze-tomorrow", title: "Tomorrow" },
+          ]
+        : [],
+    }),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow(event.notification.data?.href || "/planner"));
+  const data = event.notification.data || {};
+  const snooze = event.action === "snooze-10m" ? "10m" : event.action === "snooze-1h" ? "1h" : event.action === "snooze-tomorrow" ? "tomorrow" : "";
+  event.waitUntil(
+    (async () => {
+      if (snooze && data.reminderId) {
+        await fetch(`/api/planner/${data.reminderId}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ action: "snooze", snooze }),
+        }).catch(() => undefined);
+        return;
+      }
+      await self.clients.openWindow(data.href || "/planner");
+    })(),
+  );
 });
 
 self.addEventListener("fetch", (event) => {

@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+# local OCR language data, downloaded on demand
+eng.traineddata
+
 # local database
 .pglite/
 .pglite-test/

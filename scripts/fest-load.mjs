@@ -11,7 +11,7 @@ const total = Number(process.env.FEST_LOAD_REQUESTS || 20000);
 const perPath = Math.ceil(total / paths.length);
 
 async function warm(path) {
-  const res = await fetch(`${base}${path}`);
+  const res = await fetch(`${base}${path}`, { headers: { accept: "text/html" } });
   if (!res.ok) throw new Error(`warm ${path} failed ${res.status}`);
   const cache = res.headers.get("cache-control") || "";
   if (!cache.includes("public")) throw new Error(`${path} missing public cache-control: ${cache}`);
@@ -44,6 +44,9 @@ for (const path of paths) {
   console.log(JSON.stringify(row));
   if (result.errors || result.timeouts || result.non2xx) {
     throw new Error(`fest load failed for ${path}`);
+  }
+  if (result.latency.p99 >= 800) {
+    throw new Error(`fest load p99 ${result.latency.p99}ms for ${path}, expected under 800ms`);
   }
 }
 

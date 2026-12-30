@@ -3,6 +3,7 @@ import { FacultyBadge } from "@/components/FacultyBadge";
 import { ReportButton } from "@/components/ReportButton";
 import { sql } from "@/lib/db";
 import { lostFoundEnabled } from "@/lib/flags";
+import { lostFoundSamplesVisible } from "@/lib/lost-found-seed";
 import { getSessionUser } from "@/lib/session";
 import { ClaimForm } from "./ClaimForm";
 
@@ -28,6 +29,7 @@ export default async function LostFoundDetailPage({ params }: { params: Promise<
     author_role: string;
     claimed_by: string | null;
     verification_question: string | null;
+    sample: boolean;
   }>(
     `select i.*, u.name as author, u.role as author_role
      from lost_found_items i join users u on u.id = i.author_id
@@ -35,13 +37,14 @@ export default async function LostFoundDetailPage({ params }: { params: Promise<
     [id],
   );
   const item = rows[0];
-  if (!item) notFound();
+  if (!item || (item.sample && !lostFoundSamplesVisible())) notFound();
   return (
     <div className="page lost-found-page" style={{ maxWidth: 720 }}>
       <div className="caption muted">
         {item.kind} · {item.status}
       </div>
       <h1 className="h1">{item.item}</h1>
+      {item.sample ? <span className="chip">Sample</span> : null}
       <div className="row">
         <span>{item.author}</span>
         <FacultyBadge role={item.author_role} />

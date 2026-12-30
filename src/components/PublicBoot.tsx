@@ -8,11 +8,12 @@ import { SessionRefresh } from "@/components/SessionRefresh";
 export function PublicBoot() {
   const path = usePathname();
   if (path.startsWith("/share") || path.startsWith("/e/")) return null;
+  const publicShell = path === "/" || path === "/sign-in" || path === "/waitlist";
   return (
     <>
-      <SessionRefresh />
-      <PwaBoot />
-      <OfflineBanner />
+      {publicShell ? null : <SessionRefresh />}
+      <PwaBoot showInstall={path !== "/"} />
+      {publicShell ? null : <OfflineBanner />}
     </>
   );
 }

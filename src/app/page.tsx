@@ -9,8 +9,10 @@ import {
   APP_SUBLINE,
 } from "@/brand";
 import { BrandLockup } from "@/components/BrandLockup";
-import { DotMatrixLazy } from "@/components/DotMatrixLazy";
+import { DotMatrixArt } from "@/components/DotMatrixArt";
 import { GrievanceFooter } from "@/components/GrievanceFooter";
+
+export const dynamic = "force-static";
 
 export default function LandingPage() {
   return (
@@ -27,8 +29,8 @@ export default function LandingPage() {
           </Link>
         </nav>
       </header>
-      <section className="landing-hero">
-        <DotMatrixLazy motif="hawa-mahal" />
+      <main className="landing-hero">
+        <DotMatrixArt motif="hawa-mahal" />
         <div className="row" style={{ justifyContent: "center", gap: 8 }}>
           <span className="chip">{APP_BADGE_PRIMARY}</span>
           <span className="chip">{APP_BADGE_SECONDARY}</span>
@@ -48,7 +50,7 @@ export default function LandingPage() {
         <p className="caption muted" style={{ marginTop: 16 }}>
           {APP_SIGNIN_HINT}
         </p>
-      </section>
+      </main>
       <section className="how">
         <article className="card">
           <div className="eyebrow">01 · Notes</div>

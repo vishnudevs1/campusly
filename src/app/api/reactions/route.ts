@@ -22,6 +22,8 @@ export async function POST(request: Request) {
       `insert into reactions (message_id, user_id, emoji, college_id) values ($1, $2, $3, $4) on conflict do nothing`,
       [body.messageId, user.id, body.emoji, college],
     );
+    const room = await sql<{ conversation_id: string }>("select conversation_id from messages where id = $1", [body.messageId]);
+    if (room[0]) cacheInvalidate(`chat:${room[0].conversation_id}:`);
     return NextResponse.json({ ok: true });
   }
   if (body.action === "save" && body.noteId) {

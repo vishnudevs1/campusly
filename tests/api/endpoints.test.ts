@@ -80,6 +80,7 @@ describe("api endpoints", () => {
     const publicFest = await api("/e/evt-unifest");
     expect(publicFest.status).toBe(200);
     expect(publicFest.headers.get("cache-control") || "").toContain("public");
+    expect(publicFest.headers.get("cache-control") || "").toContain("s-maxage");
     const publicHtml = await publicFest.text();
     expect(publicHtml).toContain("Day-by-day schedule");
     expect(publicHtml).toContain("og:title");
@@ -608,5 +609,37 @@ describe("api endpoints", () => {
     const listedBody = (await listedStatus.json()) as { role?: string; badge?: boolean };
     expect(listedBody.role).toBe("faculty");
     expect(listedBody.badge).toBe(true);
+  });
+
+  it("serves cached public share pages and a push public key", async () => {
+    const share = await api("/share/notes/note-dp-trees");
+    expect(share.status).toBe(200);
+    expect(share.headers.get("cache-control") || "").toContain("s-maxage");
+    expect(await share.text()).toContain("og:title");
+    const snippet = await api("/share/snippets/snip-x402");
+    expect(snippet.status).toBe(200);
+    const health = await api("/api/health");
+    expect(health.status).toBe(200);
+    const push = await api("/api/push");
+    expect(push.status).toBe(200);
+    const pushBody = (await push.json()) as { publicKey?: string };
+    expect(pushBody.publicKey).toBeTruthy();
+    const cookie = await signIn();
+    const lost = await api("/lost-found", {}, cookie);
+    expect(lost.status).toBe(200);
+    expect(await lost.text()).toContain("Sample · Blue water bottle");
+    const saved = await api(
+      "/api/push",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          endpoint: "https://push.example/api-sub",
+          keys: { p256dh: "p256", auth: "auth" },
+        }),
+      },
+      cookie,
+    );
+    expect(saved.status).toBe(200);
   });
 });

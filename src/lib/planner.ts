@@ -1,5 +1,6 @@
 import { sql, sqlAs } from "./db";
 import { enqueueCalendarSync } from "./google-calendar";
+import { enqueue } from "./jobs";
 import { googleCalendarUrl } from "./planner-links";
 
 export { googleCalendarUrl };
@@ -124,6 +125,13 @@ export async function fireDueReminders(now = plannerNow()) {
          values ($1, $2, $3) on conflict do nothing`,
         [item.id, when.toISOString(), `push:${remindBefore}`],
       );
+      await enqueue("push-deliver", {
+        userId: item.user_id,
+        title: "Campusly reminder",
+        body: item.title,
+        href: `/planner?snooze=${item.id}`,
+        reminderId: item.id,
+      });
     }
     if (item.repeat === "daily" || item.repeat === "weekly") {
       const latest = Math.max(...minutes.map((value) => fireAt(new Date(item.starts_at), value, item.snoozed_until).getTime()));

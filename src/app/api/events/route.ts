@@ -1,17 +1,40 @@
 import { NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
-import { cacheInvalidate } from "@/lib/cache";
+import { cacheGet, cacheInvalidate, cacheSet, PUBLIC_CACHE } from "@/lib/cache";
 import { collegeIdOf } from "@/lib/college";
-import { sql } from "@/lib/db";
+import { sql, sqlAs } from "@/lib/db";
 import { clientIp, rateLimit, tooMany } from "@/lib/rate-limit";
 
-export async function GET(request: Request) {
-  const college = new URL(request.url).searchParams.get("college") || "col-vgu";
-  const rows = await sql(
+const inflight = globalThis as unknown as { eventsListLoad?: Map<string, Promise<unknown>> };
+
+function loads() {
+  inflight.eventsListLoad ??= new Map();
+  return inflight.eventsListLoad;
+}
+
+async function loadEvents(college: string) {
+  const rows = await sqlAs(
+    null,
     `select id, title, starts_at, place, going, official from events where college_id = $1 order by starts_at asc, id asc limit 20`,
     [college],
   );
-  return NextResponse.json({ items: rows }, { headers: { "cache-control": "public, s-maxage=30, stale-while-revalidate=120" } });
+  return { items: rows };
+}
+
+export async function GET(request: Request) {
+  const college = new URL(request.url).searchParams.get("college") || "col-vgu";
+  const key = `events:list:${college}`;
+  const cached = cacheGet<unknown>(key);
+  if (cached) return NextResponse.json(cached, { headers: { "cache-control": PUBLIC_CACHE } });
+  const pending = loads().get(key) ?? loadEvents(college);
+  loads().set(key, pending);
+  try {
+    const body = await pending;
+    cacheSet(key, body, 120_000);
+    return NextResponse.json(body, { headers: { "cache-control": PUBLIC_CACHE } });
+  } finally {
+    loads().delete(key);
+  }
 }
 
 export async function POST(request: Request) {

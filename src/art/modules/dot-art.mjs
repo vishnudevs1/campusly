@@ -98,9 +98,9 @@ export function mountDotArt(env) {
 
   async function loadMotif(m) {
     motif = m;
-    const size = 512;
+    const size = 256;
     const mask = await maskFromSvg(m.svg, size, size);
-    art = buildArt(mask, size, size, { cell: 7, seed: m.name.length * 13 + m.name.charCodeAt(0) });
+    art = buildArt(mask, size, size, { cell: 6, seed: m.name.length * 13 + m.name.charCodeAt(0) });
     const headline = document.getElementById("headline");
     if (headline) headline.textContent = "Move your cursor over the " + m.short;
     artDirty = true;
@@ -119,7 +119,7 @@ export function mountDotArt(env) {
 
   function fit() {
     const s = Math.min(W, H) * 0.92;
-    return { s, ox: (W - s) / 2 + W * 0.04, oy: (H - s) / 2, k: s / 512 };
+    return { s, ox: (W - s) / 2 + W * 0.04, oy: (H - s) / 2, k: s / 256 };
   }
 
   function drawArt() {
@@ -130,8 +130,8 @@ export function mountDotArt(env) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = dark() ? "rgba(255,255,255,0.07)" : "rgba(22,21,20,0.07)";
-    const g = cell;
-    for (let x = g / 2; x < W; x += g) for (let y = g / 2; y < H; y += g) { ctx.beginPath(); ctx.arc(x, y, 1.1, 0, Math.PI * 2); ctx.fill(); }
+    const g = Math.max(cell, 8);
+    for (let x = g / 2; x < W; x += g) for (let y = g / 2; y < H; y += g) ctx.fillRect(x, y, 1.4, 1.4);
     const grey = dark() ? "rgba(255,255,255,0.26)" : "rgba(22,21,20,0.22)";
     const color = CAT[motif.category][1];
     for (const it of art.items) {

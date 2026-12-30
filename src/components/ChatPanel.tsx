@@ -102,11 +102,14 @@ export function ChatPanel({
       };
     };
     connect();
-    const poll = setInterval(() => void load(), 8000);
+    const poll = window.setInterval(() => {
+      if (source?.readyState === EventSource.OPEN) return;
+      void load();
+    }, 8000);
     return () => {
       stopped = true;
       source?.close();
-      clearInterval(poll);
+      window.clearInterval(poll);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId]);

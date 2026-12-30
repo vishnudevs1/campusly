@@ -7,6 +7,7 @@ import { timeAgo } from "@/lib/format";
 import { lostFoundEnabled, plannerEnabled } from "@/lib/flags";
 import { todayItems } from "@/lib/planner";
 import { getSessionUser } from "@/lib/session";
+import { lostFoundSamplesVisible } from "@/lib/lost-found-seed";
 
 export const dynamic = "force-dynamic";
 
@@ -91,7 +92,9 @@ export default async function HomePage() {
     ? await sql<{ id: string; item: string; place: string }>(
         `select id, item, place from lost_found_items
          where deleted_at is null and hidden = false and status = 'open' and kind = 'found'
+           and ($1::boolean or sample = false)
          order by created_at desc limit 3`,
+        [lostFoundSamplesVisible()],
       )
     : [];
 

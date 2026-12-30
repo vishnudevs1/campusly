@@ -2,12 +2,14 @@ import { buildNotePdf } from "./pdf";
 import { renderNotePreview } from "./preview";
 import { ensureAcademicCalendar } from "./calendar-seed";
 import { ensureVguEvents } from "./vgu-event-seed";
+import { ensureLostFoundSamples } from "./lost-found-seed";
 
 type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
 
 export async function ensureLaunchSeed(query: Query) {
   await ensureVguEvents(query);
   await ensureAcademicCalendar(query);
+  await ensureLostFoundSamples(query);
   const notes = await query<{
     id: string;
     author_id: string;

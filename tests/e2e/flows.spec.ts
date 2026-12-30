@@ -67,6 +67,14 @@ test("events feed shows sourced VGU events and the UNIFEST schedule", async ({ p
   await expect(page.getByRole("heading", { name: "10th Convocation" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /UNIFEST/ })).toBeVisible();
   await expect(page.getByText("MetaMask")).toHaveCount(0);
+  await page.getByTestId("event-chips").getByRole("button", { name: "Hackathons" }).click();
+  await expect(page.getByRole("heading", { name: /CODE RED 5.0 Hackathon/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "10th Convocation" })).toHaveCount(0);
+  await page.getByTestId("event-chips").getByRole("button", { name: "Cultural" }).click();
+  await expect(page.getByRole("heading", { name: /UNIFEST/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /CODE RED 5.0 Hackathon/ })).toHaveCount(0);
+  await page.getByTestId("event-chips").getByRole("button", { name: "All VGU" }).click();
+  await expect(page.getByRole("heading", { name: "10th Convocation" })).toBeVisible();
   await page.goto("/events/evt-unifest");
   await expect(page.getByTestId("event-source")).toHaveAttribute("href", /UNIFEST-2026-27-Brochure\.pdf/);
   await expect(page.getByTestId("day-schedule")).toBeVisible();
@@ -272,6 +280,13 @@ test("non-invited VGU email sees the private beta waitlist", async ({ page }) =>
   await page.waitForURL(/waitlist/);
   await expect(page.getByTestId("pilot-waitlist-title")).toHaveText("Campusly is in private beta");
   await expect(page.getByTestId("pilot-waitlist-done")).toBeVisible();
+});
+
+test("lost and found shows marked sample items in pilot", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/lost-found");
+  await expect(page.getByText("Sample · Blue water bottle")).toBeVisible();
+  await expect(page.getByText("Sample", { exact: true }).first()).toBeVisible();
 });
 
 for (const path of ["/", "/sign-in", "/home", "/notes", "/chat/lounge-build", "/events/evt-unifest", "/e/evt-unifest", "/share/notes/note-dp-trees", "/settings", "/lost-found", "/planner", "/waitlist"]) {

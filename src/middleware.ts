@@ -15,7 +15,7 @@ export function middleware(request: NextRequest) {
   if (request.method === "GET" || request.method === "HEAD") {
     const response = NextResponse.next();
     if (path.startsWith("/share") || path.startsWith("/e/")) {
-      response.headers.set("cache-control", "public, s-maxage=30, stale-while-revalidate=120");
+      response.headers.set("cache-control", "public, s-maxage=3600, stale-while-revalidate=86400");
     }
     return response;
   }
