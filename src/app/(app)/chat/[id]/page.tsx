@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ChatPanel } from "@/components/ChatPanel";
+import { sql } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
+import { canViewCircle } from "@/lib/permissions";
+import { resolveTheme } from "@/lib/theme";
+
+export const dynamic = "force-dynamic";
+
+export default async function ChatRoomPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const user = await getSessionUser();
+  const rows = await sql<{ id: string; title: string; kind: string; theme: string; circle_id: string | null }>(
+    "select id, title, kind, theme, circle_id from conversations where id = $1",
+    [id],
+  );
+  const room = rows[0];
+  if (!room) notFound();
+  const circle = room.circle_id
+    ? (await sql<{ theme: string; visibility: string }>("select theme, visibility from circles where id = $1", [room.circle_id]))[0]
+    : null;
+  if (circle && room.circle_id) {
+    const member = user
+      ? await sql("select 1 from circle_members where circle_id = $1 and user_id = $2", [room.circle_id, user.id])
+      : [];
+    if (!canViewCircle({ visibility: circle.visibility, isMember: member.length > 0 })) notFound();
+  }
+  const theme = resolveTheme({ circleTheme: circle?.theme, conversationTheme: room.theme });
+  const lounges = await sql<{ id: string; title: string }>(
+    "select id, title from conversations where kind = 'lounge' order by title",
+  );
+  const dms = user
+    ? await sql<{ id: string; title: string }>(
+        `select c.id, c.title from conversations c
+         join conversation_members m on m.conversation_id = c.id
+         where c.kind = 'dm' and m.user_id = $1`,
+        [user.id],
+      )
+    : [];
+  return (
+    <div className="lounge-shell" data-theme={theme}>
+      <aside className="lounge-side">
+        <div className="space">
+          <h2 className="h3">Lounges</h2>
+          <span className="tag tag-chat">5 unread</span>
+        </div>
+        <input className="field" placeholder="Search lounges or friends..." />
+        <div className="eyebrow">Circle lounges</div>
+        {lounges.map((lounge) => (
+          <Link key={lounge.id} href={`/chat/${lounge.id}`} className={`chat-item ${lounge.id === id ? "on" : ""}`}>
+            <strong>{lounge.title}</strong>
+            <div className="caption muted">Open lounge</div>
+          </Link>
+        ))}
+        <div className="eyebrow">Direct messages</div>
+        {dms.map((dm) => (
+          <Link key={dm.id} href={`/chat/${dm.id}`} className="chat-item">
+            <strong>{dm.title}</strong>
+          </Link>
+        ))}
+      </aside>
+      <ChatPanel
+        conversationId={room.id}
+        title={room.title}
+        subtitle={
+          room.kind === "lounge"
+            ? "Linked to Build Club VGU · 38 snippets · 6 events"
+            : room.kind === "dm"
+              ? "Direct message"
+              : "Item thread"
+        }
+        canPost={Boolean(user)}
+      />
+    </div>
+  );
+}

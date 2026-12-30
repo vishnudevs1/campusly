@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { GlassTile, type IconName, type IconTone } from "./Icon";
+
+export function PageHeader({
+  icon,
+  tone,
+  eyebrow,
+  title,
+  actionHref,
+  actionLabel,
+  tabs,
+}: {
+  icon: IconName;
+  tone: IconTone;
+  eyebrow: string;
+  title: string;
+  actionHref?: string;
+  actionLabel?: string;
+  tabs?: React.ReactNode;
+}) {
+  return (
+    <header className="section-header" data-testid="page-header">
+      <div className="section-header-main">
+        <div className="section-header-left">
+          <GlassTile name={icon} tone={tone} size={32} />
+          <div className="section-header-copy">
+            <span className="eyebrow-pill">{eyebrow}</span>
+            <h1 className="h1 section-header-title">{title}</h1>
+          </div>
+        </div>
+        {actionHref && actionLabel ? (
+          <Link href={actionHref} className="btn btn-secondary page-action" aria-label={actionLabel}>
+            <span className="page-action-label">{actionLabel}</span>
+            <span className="page-action-icon" aria-hidden>
+              +
+            </span>
+          </Link>
+        ) : null}
+      </div>
+      {tabs ? <div className="tabs section-header-tabs">{tabs}</div> : null}
+    </header>
+  );
+}

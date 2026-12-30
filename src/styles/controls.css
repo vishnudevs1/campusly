@@ -1,0 +1,185 @@
+/* One control colour for switches, checkboxes, progress, primary/send buttons,
+   selected chips, tabs, nav active state, and active reactions.
+   Category colours stay on content. A circle theme may override only --control-on. */
+:root,
+[data-theme="light"],
+[data-theme="dark"],
+[data-mode="light"],
+[data-mode="dark"],
+.dark {
+  --color-focus: var(--control-on);
+}
+
+.btn-primary,
+.nr-btn.primary,
+.btn-send {
+  background: var(--control-on);
+  color: var(--control-on-knob);
+  border-color: var(--control-on);
+}
+
+.btn-primary:hover,
+.nr-btn.primary:hover,
+.btn-send:hover {
+  background: var(--control-on);
+  color: var(--control-on-knob);
+}
+
+.btn:focus-visible,
+.nr :focus-visible,
+.field:focus,
+.field:focus-visible,
+.nr-switch:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--control-on);
+  outline-offset: var(--focus-offset, 2px);
+}
+
+.field:focus {
+  border-color: var(--control-on);
+  box-shadow: none;
+}
+
+.tabs .on,
+.section-header-tabs .on,
+.chip-on,
+.chip.on,
+.reaction.on,
+.reactions .chip-on {
+  background: var(--control-on);
+  color: var(--control-on-knob);
+  border-color: var(--control-on);
+}
+
+.chip,
+.reactions .chip,
+.tabs a,
+.tabs button {
+  border: 1px solid var(--control-off-border);
+}
+
+.chip:not(.chip-on):not(.on),
+.reactions .chip:not(.chip-on):not(.on) {
+  background: var(--control-off);
+  color: var(--color-text-primary);
+  border-color: var(--control-off-border);
+}
+
+.progress span {
+  background: var(--control-off);
+  border: 1px solid var(--control-off-border);
+  box-sizing: border-box;
+}
+
+.progress span.on,
+.nr-fill,
+.nr-fill.done {
+  background: var(--control-on);
+  border-color: var(--control-on);
+}
+
+.nr-track {
+  background: var(--control-off);
+  border: 1px solid var(--control-off-border);
+  box-sizing: border-box;
+}
+
+progress {
+  accent-color: var(--control-on);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--control-off);
+  border: 1px solid var(--control-off-border);
+  border-radius: 999px;
+}
+
+progress::-webkit-progress-value {
+  background: var(--control-on);
+}
+
+progress::-moz-progress-bar {
+  background: var(--control-on);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--control-off-border);
+  background: var(--control-off);
+  accent-color: var(--control-on);
+  display: inline-grid;
+  place-content: center;
+}
+
+input[type="checkbox"] {
+  border-radius: 4px;
+}
+
+input[type="radio"] {
+  border-radius: 999px;
+}
+
+input[type="checkbox"]:checked,
+input[type="radio"]:checked {
+  background: var(--control-on);
+  border-color: var(--control-on);
+}
+
+input[type="checkbox"]:checked::after {
+  content: "";
+  width: 8px;
+  height: 5px;
+  border: 2px solid var(--control-on-knob);
+  border-top: 0;
+  border-right: 0;
+  transform: rotate(-45deg) translate(0, -1px);
+}
+
+input[type="radio"]:checked::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--control-on-knob);
+}
+
+input[type="range"] {
+  accent-color: var(--control-on);
+}
+
+.nr-switch {
+  background: var(--control-off);
+  border: 1px solid var(--control-off-border);
+}
+
+.nr-switch span {
+  background: var(--control-off-border);
+}
+
+.nr-switch[aria-checked="true"] {
+  background: var(--control-on);
+  border-color: var(--control-on);
+}
+
+.nr-switch[aria-checked="true"] span {
+  background: var(--control-on-knob);
+}
+
+.nav a.active,
+.bottom-nav a.active,
+.bottom-nav a.on,
+.bottom-nav .on {
+  background: var(--control-on);
+  color: var(--control-on-knob);
+}
+
+.nav a:hover:not(.active) {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}

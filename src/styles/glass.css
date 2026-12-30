@@ -1,0 +1,144 @@
+/* ===== v3: glass tokens, frosted surfaces, glass tiles, Lite mode (additive) ===== */
+/* Glass tokens. Light. */
+:root, [data-theme="light"] {
+  --glass-blur: 18px;
+  --glass-saturate: 1.6;
+  --glass-fill: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 8px 24px -12px rgba(22, 21, 20, 0.28);
+  --glass-fallback: #FFFFFF;
+  --glass-text: #161514;
+  --glass-text-muted: #555452;
+  --glass-tile-fill: rgba(255, 255, 255, 0.78);
+  --glass-tile-fallback: #F6F6F6;
+  --glass-tile-tint: 16%;
+}
+/* Glass tokens. Dark. */
+[data-theme="dark"], .dark {
+  --glass-fill: rgba(26, 26, 25, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.22);
+  --glass-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.70);
+  --glass-fallback: #1A1A19;
+  --glass-text: #E8E8E6;
+  --glass-text-muted: #C9C8C5;
+  --glass-tile-fill: rgba(35, 35, 34, 0.78);
+  --glass-tile-fallback: #232322;
+  --glass-tile-tint: 22%;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glass-fill: rgba(26, 26, 25, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-highlight: rgba(255, 255, 255, 0.22);
+    --glass-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.70);
+    --glass-fallback: #1A1A19;
+    --glass-text: #E8E8E6;
+    --glass-text-muted: #C9C8C5;
+    --glass-tile-fill: rgba(35, 35, 34, 0.78);
+    --glass-tile-fallback: #232322;
+    --glass-tile-tint: 22%;
+  }
+}
+
+/* Frosted surface: sticky headers, mobile bottom nav, chat composer, theme pills.
+   Budget: at most 3 backdrop-blurred surfaces visible per screen. */
+.frosted {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+  color: var(--glass-text);
+}
+
+/* Glass tile: rounded sticky-note tile with a folded corner, tinted with one category hue.
+   Set --tile-hue to var(--coral | --lime | --lilac | --sky | --sun). Icon uses currentColor. */
+.glass-tile {
+  --tile-hue: var(--color-text-muted);
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 96px;
+  min-height: 96px;
+  padding: 14px;
+  border-radius: 18px 18px 6px 18px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--tile-hue) var(--glass-tile-tint), transparent), transparent 70%),
+    var(--glass-tile-fill);
+  -webkit-backdrop-filter: blur(12px) saturate(var(--glass-saturate));
+  backdrop-filter: blur(12px) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+  color: var(--glass-text);
+}
+.glass-tile::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  background: color-mix(in srgb, var(--tile-hue) 55%, var(--glass-tile-fallback));
+  border-top-left-radius: 6px;
+}
+.glass-tile .glass-icon { width: 32px; height: 32px; color: var(--tile-hue); }
+.glass-tile[data-hue="coral"] { --tile-hue: var(--coral); }
+.glass-tile[data-hue="lime"] { --tile-hue: var(--lime); }
+.glass-tile[data-hue="lilac"] { --tile-hue: var(--lilac); }
+.glass-tile[data-hue="sky"] { --tile-hue: var(--sky); }
+.glass-tile[data-hue="sun"] { --tile-hue: var(--sun); }
+.glass-tile .glass-tile-label { color: var(--glass-text); font: 500 13px/18px var(--font-sans); }
+
+/* Opaque fallback: no backdrop-filter support. */
+@supports not (backdrop-filter: blur(1px)) {
+@supports not (-webkit-backdrop-filter: blur(1px)) {
+  .frosted { background: var(--glass-fallback); }
+  .glass-tile {
+    background:
+      linear-gradient(135deg, color-mix(in srgb, var(--tile-hue) var(--glass-tile-tint), transparent), transparent 70%),
+      var(--glass-tile-fallback);
+  }
+}
+}
+/* Opaque fallback: reduced transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  .frosted {
+    background: var(--glass-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-tile {
+    background:
+      linear-gradient(135deg, color-mix(in srgb, var(--tile-hue) var(--glass-tile-tint), transparent), transparent 70%),
+      var(--glass-tile-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* Lite mode: html[data-lite="true"] (alias: html.low-power). Glass becomes opaque, all motion stops. */
+html[data-lite="true"] .frosted, html.low-power .frosted,
+html[data-lite="true"] .glass-tile, html.low-power .glass-tile {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-lite="true"] .frosted, html.low-power .frosted { background: var(--glass-fallback); }
+html[data-lite="true"] .glass-tile, html.low-power .glass-tile {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--tile-hue) var(--glass-tile-tint), transparent), transparent 70%),
+    var(--glass-tile-fallback);
+}
+html[data-lite="true"], html.low-power {
+  --duration-fast: 0ms; --duration-base: 0ms; --duration-moderate: 0ms; --duration-slow: 0ms;
+  --scale-press: 1; --scale-card-press: 1;
+}
+html[data-lite="true"] *, html[data-lite="true"] *::before, html[data-lite="true"] *::after,
+html.low-power *, html.low-power *::before, html.low-power *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

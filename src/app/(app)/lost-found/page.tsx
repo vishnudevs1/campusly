@@ -1,0 +1,84 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { FacultyBadge } from "@/components/FacultyBadge";
+import { PageHeader } from "@/components/PageHeader";
+import { sql } from "@/lib/db";
+import { lostFoundEnabled } from "@/lib/flags";
+import { LOST_CATEGORIES } from "@/lib/lost-found";
+
+export const dynamic = "force-dynamic";
+
+export default async function LostFoundPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string; kind?: string }>;
+}) {
+  if (!lostFoundEnabled()) notFound();
+  const { category = "", kind = "" } = await searchParams;
+  const items = await sql<{
+    id: string;
+    item: string;
+    kind: string;
+    category: string;
+    place: string;
+    collect_at: string;
+    status: string;
+    photo_id: string | null;
+    author: string;
+    author_role: string;
+  }>(
+    `select i.id, i.item, i.kind, i.category, i.place, i.collect_at, i.status, i.photo_id, u.name as author, u.role as author_role
+     from lost_found_items i join users u on u.id = i.author_id
+     where i.deleted_at is null and i.hidden = false and i.status <> 'archived'
+       and ($1 = '' or i.category = $1) and ($2 = '' or i.kind = $2)
+     order by i.created_at desc`,
+    [category, kind],
+  );
+  return (
+    <div className="page lost-found-page">
+      <PageHeader
+        icon="search"
+        tone="plain"
+        eyebrow="Campus desk · in-app contact only"
+        title="Lost & Found"
+        actionHref="/lost-found/new"
+        actionLabel="+ Post item"
+      />
+      <div className="tabs">
+        <Link href="/lost-found" className={!kind ? "on" : ""}>
+          All
+        </Link>
+        <Link href="/lost-found?kind=lost" className={kind === "lost" ? "on" : ""}>
+          Lost
+        </Link>
+        <Link href="/lost-found?kind=found" className={kind === "found" ? "on" : ""}>
+          Found
+        </Link>
+      </div>
+      <div className="row" style={{ margin: "16px 0" }}>
+        {LOST_CATEGORIES.map((value) => (
+          <Link key={value} href={`/lost-found?category=${encodeURIComponent(value)}${kind ? `&kind=${kind}` : ""}`} className="chip">
+            {value}
+          </Link>
+        ))}
+      </div>
+      {items.map((item) => (
+        <Link key={item.id} href={`/lost-found/${item.id}`} className="card lost-found-identity" style={{ display: "block", marginTop: 12 }}>
+          <div className="space">
+            <strong>
+              <span className="lost-found-dot" /> {item.item}
+            </strong>
+            <span className="chip">{item.status}</span>
+          </div>
+          <div className="caption muted">
+            {item.kind} · {item.category} · {item.place} · collect at {item.collect_at}
+          </div>
+          <div className="row">
+            <span className="caption">{item.author}</span>
+            <FacultyBadge role={item.author_role} />
+          </div>
+        </Link>
+      ))}
+    </div>
+  );
+}

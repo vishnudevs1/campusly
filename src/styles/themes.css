@@ -1,0 +1,4 @@
+/* Custom accent override. Named themes live in tokens.css as data-theme / data-app-theme. */
+[data-custom-accent] {
+  --chat-accent: var(--custom-accent, var(--coral));
+}

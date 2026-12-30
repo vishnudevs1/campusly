@@ -1,0 +1,78 @@
+/* Content-role aliases. Core hues live in tokens.css. */
+:root {
+  --error: #B91C1C;
+  --error-soft: #FEF2F2;
+  --error-border: #FECACA;
+  --content-notes: var(--lilac);
+  --content-notes-soft: var(--lilac-soft);
+  --content-notes-ink: var(--lilac-ink);
+  --content-notes-on: var(--lilac-on);
+  --content-code: var(--lime);
+  --content-code-soft: var(--lime-soft);
+  --content-code-ink: var(--lime-ink);
+  --content-code-on: var(--lime-on);
+  --content-news: var(--sky);
+  --content-news-soft: var(--sky-soft);
+  --content-news-ink: var(--sky-ink);
+  --content-news-on: var(--sky-on);
+  --content-events: var(--coral);
+  --content-events-soft: var(--coral-soft);
+  --content-events-ink: var(--coral-ink);
+  --content-events-on: var(--coral-on);
+  --content-chat: var(--sun);
+  --content-chat-soft: var(--sun-soft);
+  --content-chat-ink: var(--sun-ink);
+  --content-chat-on: var(--sun-on);
+}
+[data-mode="dark"], [data-theme="dark"], .dark {
+  --error: #FF8589;
+  --error-soft: #3A1D1E;
+  --error-border: #8F3E40;
+  --content-notes: var(--lilac);
+  --content-notes-soft: var(--lilac-soft);
+  --content-notes-ink: var(--lilac-ink);
+  --content-notes-on: var(--lilac-on);
+  --content-code: var(--lime);
+  --content-code-soft: var(--lime-soft);
+  --content-code-ink: var(--lime-ink);
+  --content-code-on: var(--lime-on);
+  --content-news: var(--sky);
+  --content-news-soft: var(--sky-soft);
+  --content-news-ink: var(--sky-ink);
+  --content-news-on: var(--sky-on);
+  --content-events: var(--coral);
+  --content-events-soft: var(--coral-soft);
+  --content-events-ink: var(--coral-ink);
+  --content-events-on: var(--coral-on);
+  --content-chat: var(--sun);
+  --content-chat-soft: var(--sun-soft);
+  --content-chat-ink: var(--sun-ink);
+  --content-chat-on: var(--sun-on);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]):not([data-theme="light"]) {
+    --error: #FF8589;
+    --error-soft: #3A1D1E;
+    --error-border: #8F3E40;
+    --content-notes: var(--lilac);
+    --content-notes-soft: var(--lilac-soft);
+    --content-notes-ink: var(--lilac-ink);
+    --content-notes-on: var(--lilac-on);
+    --content-code: var(--lime);
+    --content-code-soft: var(--lime-soft);
+    --content-code-ink: var(--lime-ink);
+    --content-code-on: var(--lime-on);
+    --content-news: var(--sky);
+    --content-news-soft: var(--sky-soft);
+    --content-news-ink: var(--sky-ink);
+    --content-news-on: var(--sky-on);
+    --content-events: var(--coral);
+    --content-events-soft: var(--coral-soft);
+    --content-events-ink: var(--coral-ink);
+    --content-events-on: var(--coral-on);
+    --content-chat: var(--sun);
+    --content-chat-soft: var(--sun-soft);
+    --content-chat-ink: var(--sun-ink);
+    --content-chat-on: var(--sun-on);
+  }
+}

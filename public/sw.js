@@ -1,0 +1,51 @@
+const SHELL = "campusly-shell-v1";
+const PAGES = "campusly-pages-v1";
+const SHELL_URLS = ["/", "/home", "/notes", "/events", "/manifest.webmanifest", "/icons/icon-192.png"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(SHELL_URLS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== SHELL && key !== PAGES && key !== "campusly-notes").map((key) => caches.delete(key)))).then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("push", (event) => {
+  const data = event.data ? event.data.json() : { title: "Campusly", body: "You have a reminder" };
+  event.waitUntil(self.registration.showNotification(data.title || "Campusly", { body: data.body || "", data }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(event.notification.data?.href || "/planner"));
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(PAGES).then((cache) => cache.put(request, copy)).catch(() => undefined);
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || new Response("Offline", { status: 503 }))),
+    );
+    return;
+  }
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        const copy = response.clone();
+        caches.open(PAGES).then((cache) => cache.put(request, copy)).catch(() => undefined);
+        return response;
+      })
+      .catch(() => caches.match(request).then((cached) => cached || caches.match("/home"))),
+  );
+});

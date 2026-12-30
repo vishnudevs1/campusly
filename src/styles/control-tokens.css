@@ -1,0 +1,35 @@
+/* Final control tokens from the design system.
+   Import before tokens.css so a later design-system value wins.
+   Existing names stay as aliases of the new tokens. */
+:root,
+[data-theme="light"],
+[data-mode="light"] {
+  --control-on: #161514;
+  --control-on-knob: #FFFFFF;
+  --control-off: #E6E6E3;
+  --control-off-border: #555452;
+  --control-on-fg: var(--control-on-knob);
+  --control-track: var(--control-off);
+}
+
+[data-mode="dark"],
+[data-theme="dark"],
+.dark {
+  --control-on: #E8E8E6;
+  --control-on-knob: #0E0E0D;
+  --control-off: #2A2A29;
+  --control-off-border: #A09F9D;
+  --control-on-fg: var(--control-on-knob);
+  --control-track: var(--control-off);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]):not([data-theme="light"]) {
+    --control-on: #E8E8E6;
+    --control-on-knob: #0E0E0D;
+    --control-off: #2A2A29;
+    --control-off-border: #A09F9D;
+    --control-on-fg: var(--control-on-knob);
+    --control-track: var(--control-off);
+  }
+}

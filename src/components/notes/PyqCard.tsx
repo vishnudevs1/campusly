@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { APP_SAMPLE_LABEL } from "@/brand";
+
+export function PyqCard({
+  id,
+  title,
+  subject,
+  year,
+  exam,
+  pages,
+  sizeLabel,
+  saved,
+}: {
+  id: string;
+  title: string;
+  subject: string;
+  year: string;
+  exam: string;
+  pages: number;
+  sizeLabel: string;
+  saved?: boolean;
+}) {
+  return (
+    <article className="nr nr-card nr-pyq" data-testid="pyq-card">
+      <div className="nr-row" style={{ gap: 12, alignItems: "center" }}>
+        <div className="nr-pyq-year">
+          <div className="y">{year}</div>
+          <div className="e">{exam}</div>
+        </div>
+        <div className="nr-grow">
+          <div className="nr-eyebrow" style={{ marginBottom: 4 }}>
+            VGU PYQ · {subject}
+          </div>
+          <Link href={`/notes/${id}`} className="nr-title">
+            {title}
+          </Link>
+          <div className="nr-meta">
+            {exam === "END SEM" ? "End-semester exam" : "Mid-semester exam"} · {pages} pages · {sizeLabel}
+          </div>
+        </div>
+      </div>
+      <div className="nr-tags">
+        <span className="nr-tag">VGU · {APP_SAMPLE_LABEL}</span>
+        <span className="nr-tag">PYQ</span>
+        {saved ? <span className="nr-tag nr-success">Saved offline</span> : null}
+      </div>
+      <div className="nr-row">
+        <Link href={`/notes/${id}`} className="nr-btn small fill">
+          Preview
+        </Link>
+        <Link href={`/notes/${id}`} className="nr-btn small fill">
+          Download
+        </Link>
+      </div>
+    </article>
+  );
+}
