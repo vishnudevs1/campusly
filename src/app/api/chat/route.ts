@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
+import { canReadConversation } from "@/lib/conversation-access";
 import { sql } from "@/lib/db";
 
 export async function POST(request: Request) {
@@ -7,6 +8,9 @@ export async function POST(request: Request) {
   if (!isUser(user)) return user;
   const body = (await request.json()) as { userId?: string; theme?: string; conversationId?: string };
   if (body.conversationId && body.theme) {
+    if (!(await canReadConversation(body.conversationId, user))) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
     await sql("update conversations set theme = $2 where id = $1", [body.conversationId, body.theme]);
     return NextResponse.json({ ok: true });
   }

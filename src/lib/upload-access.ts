@@ -1,0 +1,50 @@
+import { canViewNote, noteForUpload, verifyFileSig } from "./audience";
+import { canReadConversation } from "./conversation-access";
+import { sqlAs } from "./db";
+import { getSessionUser } from "./session";
+
+const admin = { id: "system", role: "admin" };
+
+export async function canReadUpload(request: Request, id: string, kind: "file" | "media" = "file") {
+  const user = await getSessionUser();
+  if (user?.role === "admin") return true;
+
+  const lost = await sqlAs<{ author_id: string; photo_id: string | null; photo_original_id: string | null }>(
+    admin,
+    "select author_id, photo_id, photo_original_id from lost_found_items where photo_id = $1 or photo_original_id = $1",
+    [id],
+  );
+  if (lost[0]) {
+    if (!user) return false;
+    if (lost[0].photo_original_id === id && user.id !== lost[0].author_id) return false;
+    return true;
+  }
+
+  const note = await noteForUpload(id);
+  if (note) {
+    if (note.visibility === "everyone" && !note.deleted_at && !note.hidden) return true;
+    if (!(await canViewNote(user, note))) return false;
+    if (kind === "media") return true;
+    const url = new URL(request.url);
+    const exp = Number(url.searchParams.get("exp") || 0);
+    const uid = url.searchParams.get("uid") || "";
+    const sig = url.searchParams.get("sig") || "";
+    if (!user || uid !== user.id || !(await verifyFileSig(id, uid, exp, sig))) return false;
+    return true;
+  }
+
+  const photo = await sqlAs(admin, "select 1 from event_photos where upload_id = $1", [id]);
+  if (photo.length > 0) return true;
+
+  const messages = await sqlAs<{ conversation_id: string }>(
+    admin,
+    "select conversation_id from messages where upload_id = $1 and deleted_at is null and hidden = false",
+    [id],
+  );
+  for (const message of messages) {
+    if (await canReadConversation(message.conversation_id, user)) return true;
+  }
+
+  const upload = await sqlAs<{ owner_id: string }>(admin, "select owner_id from uploads where id = $1 and deleted_at is null", [id]);
+  return Boolean(user && upload[0]?.owner_id === user.id);
+}

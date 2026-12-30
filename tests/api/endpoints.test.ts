@@ -247,9 +247,13 @@ describe("api endpoints", () => {
     const ticket = (await signed.json()) as { id: string; uploadUrl: string };
     const put = await api(ticket.uploadUrl, { method: "PUT", body: PNG, headers: { "content-type": "image/png" } }, cookie);
     expect(put.status).toBe(200);
-    const media = await api(`/api/media/${ticket.id}?w=64&fmt=webp`);
+    const hiddenMedia = await api(`/api/media/${ticket.id}?w=64&fmt=webp`);
+    expect(hiddenMedia.status).toBe(403);
+    const hiddenFile = await api(`/api/files/${ticket.id}`);
+    expect(hiddenFile.status).toBe(403);
+    const media = await api(`/api/media/${ticket.id}?w=64&fmt=webp`, {}, cookie);
     expect(media.status).toBe(200);
-    const file = await api(`/api/files/${ticket.id}`);
+    const file = await api(`/api/files/${ticket.id}`, {}, cookie);
     expect(file.status).toBe(200);
 
     const form = new FormData();
@@ -287,6 +291,25 @@ describe("api endpoints", () => {
     expect(denied.status).toBe(403);
     const lounge = await api("/api/chat/lounge-vidhi", {}, outsider);
     expect(lounge.status).toBe(403);
+    const dmOut = await api("/api/chat/dm-riya", {}, outsider);
+    expect(dmOut.status).toBe(200);
+    const stranger = await signIn("mohit.kumar@vgu.ac.in");
+    const dmDenied = await api("/api/chat/dm-riya", {}, stranger);
+    expect(dmDenied.status).toBe(403);
+    const dmAnon = await api("/api/chat/dm-riya");
+    expect(dmAnon.status).toBe(401);
+    const dmLive = await api("/api/live?channel=dm-riya");
+    expect(dmLive.status).toBe(401);
+    const dmPost = await api(
+      "/api/chat/dm-riya",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ body: "not a member" }),
+      },
+      stranger,
+    );
+    expect(dmPost.status).toBe(403);
     const member = await signIn();
     const allowed = await api("/api/circles?id=cir-vidhi", {}, member);
     expect(allowed.status).toBe(200);
@@ -408,7 +431,9 @@ describe("api endpoints", () => {
     expect(live.status).toBe(200);
     expect(live.headers.get("content-type")).toContain("text/event-stream");
     await live.body?.cancel();
-    const drain = await api("/api/jobs/drain", { method: "POST" });
+    const drainOut = await api("/api/jobs/drain", { method: "POST" });
+    expect(drainOut.status).toBe(401);
+    const drain = await api("/api/jobs/drain", { method: "POST" }, cookie);
     expect(drain.status).toBe(200);
     const logout = await api(
       "/api/auth",

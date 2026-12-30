@@ -1,14 +1,10 @@
-import { canViewNote, noteForUpload } from "@/lib/audience";
 import { sqlAs } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
 import { getLocalObject } from "@/lib/storage";
+import { canReadUpload } from "@/lib/upload-access";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const note = await noteForUpload(id);
-  if (note && !(await canViewNote(await getSessionUser(), note))) {
-    return new Response("Forbidden", { status: 403 });
-  }
+  if (!(await canReadUpload(request, id, "media"))) return new Response("Forbidden", { status: 403 });
   const url = new URL(request.url);
   const width = Math.min(1280, Math.max(64, Number(url.searchParams.get("w") || 960)));
   const fmt = url.searchParams.get("fmt") === "avif" ? "avif" : "webp";
@@ -26,7 +22,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return new Response(new Uint8Array(bytes), {
       headers: {
         "content-type": file.mime,
-        "cache-control": "public, max-age=86400, stale-while-revalidate=604800",
+        "cache-control": "private, max-age=60",
       },
     });
   }
@@ -35,7 +31,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   return new Response(new Uint8Array(out), {
     headers: {
       "content-type": `image/${fmt}`,
-      "cache-control": "public, max-age=86400, stale-while-revalidate=604800",
+      "cache-control": "private, max-age=60",
     },
   });
 }

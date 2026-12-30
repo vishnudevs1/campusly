@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
 import { cacheInvalidate } from "@/lib/cache";
 import { collegeIdOf } from "@/lib/college";
+import { canReadConversation } from "@/lib/conversation-access";
 import { sql } from "@/lib/db";
 import { rateLimit, tooMany } from "@/lib/rate-limit";
 
@@ -18,12 +19,15 @@ export async function POST(request: Request) {
     action?: string;
   };
   if (body.messageId && body.emoji) {
+    const room = await sql<{ conversation_id: string }>("select conversation_id from messages where id = $1", [body.messageId]);
+    if (!room[0] || !(await canReadConversation(room[0].conversation_id, user))) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
     await sql(
       `insert into reactions (message_id, user_id, emoji, college_id) values ($1, $2, $3, $4) on conflict do nothing`,
       [body.messageId, user.id, body.emoji, college],
     );
-    const room = await sql<{ conversation_id: string }>("select conversation_id from messages where id = $1", [body.messageId]);
-    if (room[0]) cacheInvalidate(`chat:${room[0].conversation_id}:`);
+    cacheInvalidate(`chat:${room[0].conversation_id}:`);
     return NextResponse.json({ ok: true });
   }
   if (body.action === "save" && body.noteId) {

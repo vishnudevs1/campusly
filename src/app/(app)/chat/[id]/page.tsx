@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ChatPanel } from "@/components/ChatPanel";
 import { sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { canReadConversation } from "@/lib/conversation-access";
 import { canViewCircle } from "@/lib/permissions";
 import { resolveTheme } from "@/lib/theme";
 
@@ -17,6 +18,7 @@ export default async function ChatRoomPage({ params }: { params: Promise<{ id: s
   );
   const room = rows[0];
   if (!room) notFound();
+  if (!(await canReadConversation(id, user))) notFound();
   const circle = room.circle_id
     ? (await sql<{ theme: string; visibility: string }>("select theme, visibility from circles where id = $1", [room.circle_id]))[0]
     : null;

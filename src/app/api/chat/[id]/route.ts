@@ -9,33 +9,20 @@ import { drainJobs, enqueue } from "@/lib/jobs";
 import { extractUrls } from "@/lib/link-safety";
 import { publish } from "@/lib/live";
 import { clientIp, rateLimit, tooMany } from "@/lib/rate-limit";
-import { getSessionUser, readSessionCookie } from "@/lib/session";
-import { canViewCircle } from "@/lib/permissions";
+import { canReadConversation } from "@/lib/conversation-access";
+import { getSessionUser, readSessionCookie, type CampusUser } from "@/lib/session";
 
 function publishedApp() {
   return (process.env.CURSOR_APP_ID ?? "").trim() !== "";
 }
 
-type Actor = { id: string; role: string } | null;
+async function denyConversation(conversationId: string, user: CampusUser | null) {
+  if (await canReadConversation(conversationId, user)) return null;
+  return NextResponse.json({ error: user ? "Forbidden" : "Sign in required" }, { status: user ? 403 : 401 });
+}
 
-async function denyPrivateLounge(conversationId: string, user: Actor) {
-  const rows = await sqlAs<{ circle_id: string | null; visibility: string | null }>(
-    user,
-    `select c.circle_id, cir.visibility
-     from conversations c
-     left join circles cir on cir.id = c.circle_id
-     where c.id = $1`,
-    [conversationId],
-  );
-  const room = rows[0];
-  if (!room?.circle_id || !room.visibility) return null;
-  const member = user
-    ? await sqlAs(user, "select 1 from circle_members where circle_id = $1 and user_id = $2", [room.circle_id, user.id])
-    : [];
-  if (!canViewCircle({ visibility: room.visibility, isMember: member.length > 0 })) {
-    return NextResponse.json({ error: "Private circle" }, { status: 403 });
-  }
-  return null;
+function actorOf(user: CampusUser | null) {
+  return user ? { id: user.id, role: user.role || "student" } : null;
 }
 
 const chatLoads = globalThis as unknown as { chatLoad?: Map<string, Promise<unknown>> };
@@ -45,8 +32,8 @@ function chatInflight() {
   return chatLoads.chatLoad;
 }
 
-async function loadChat(id: string, user: Actor, cursorAt: string | null, cursorId: string, limit: number) {
-  const denied = await denyPrivateLounge(id, user);
+async function loadChat(id: string, user: CampusUser | null, cursorAt: string | null, cursorId: string, limit: number) {
+  const denied = await denyConversation(id, user);
   if (denied) return { denied };
   const messages = await sqlAs<{
     id: string;
@@ -65,7 +52,7 @@ async function loadChat(id: string, user: Actor, cursorAt: string | null, cursor
     link_image: string | null;
     created_at: string;
   }>(
-    user,
+    actorOf(user),
     `select m.id, m.author_id, m.body, m.kind, m.media_url, m.upload_id, m.link_url, m.link_original,
             m.link_state, m.link_title, m.link_description, m.link_image, m.created_at,
             u.name as author_name, u.initials as author_initials
@@ -81,7 +68,7 @@ async function loadChat(id: string, user: Actor, cursorAt: string | null, cursor
   const ids = messages.map((message) => message.id);
   const reactions = ids.length
     ? await sqlAs<{ message_id: string; emoji: string; count: number; mine: boolean }>(
-        user,
+        actorOf(user),
         `select message_id, emoji, count(*)::int as count, bool_or(user_id = $2) as mine
          from reactions
          where message_id = any($1::text[])
@@ -96,7 +83,7 @@ async function loadChat(id: string, user: Actor, cursorAt: string | null, cursor
     reactionMap.set(row.message_id, list);
   }
   const typing = await sqlAs<{ name: string }>(
-    user,
+    actorOf(user),
     `select u.name from typing t join users u on u.id = t.user_id
      where t.conversation_id = $1 and t.until > now() and t.user_id <> $2`,
     [id, user?.id ?? ""],
@@ -113,8 +100,9 @@ async function loadChat(id: string, user: Actor, cursorAt: string | null, cursor
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const session = publishedApp() || readSessionCookie(request) ? await getSessionUser() : null;
-  const user = session ? { id: session.id, role: session.role ?? "student" } : null;
+  const user = publishedApp() || readSessionCookie(request) ? await getSessionUser() : null;
+  const denied = await denyConversation(id, user);
+  if (denied) return denied;
   const url = new URL(request.url);
   const limit = pageLimit(url.searchParams.get("limit"), 40, 60);
   const cursor = decodeCursor(url.searchParams.get("cursor"));
@@ -142,7 +130,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const user = await requireApiUser();
   if (!isUser(user)) return user;
   const { id } = await context.params;
-  const denied = await denyPrivateLounge(id, { id: user.id, role: user.role || "student" });
+  const denied = await denyConversation(id, user);
   if (denied) return denied;
   if (!(await rateLimit(`msg:${user.id}`, 30, 60))) return tooMany();
   if (!(await rateLimit(`msg-ip:${clientIp(request)}`, 80, 60))) return tooMany();
@@ -154,13 +142,23 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   };
   const kind = payload.kind || "text";
   const body = (payload.body ?? "").trim();
+  const actor = { id: user.id, role: user.role || "student" };
   let mediaUrl = payload.mediaUrl ?? null;
-  if (payload.uploadId) mediaUrl = `/api/media/${payload.uploadId}?w=960&fmt=webp`;
+  if (payload.uploadId) {
+    const owned = await sqlAs(
+      actor,
+      "select 1 from uploads where id = $1 and owner_id = $2 and deleted_at is null",
+      [payload.uploadId, user.id],
+    );
+    if (owned.length === 0 && user.role !== "admin") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    mediaUrl = `/api/media/${payload.uploadId}?w=960&fmt=webp`;
+  }
   if (!body && !mediaUrl) return NextResponse.json({ error: "Empty message" }, { status: 400 });
   const urls = extractUrls(body);
   const messageId = crypto.randomUUID();
   const college = collegeIdOf(user as { college_id?: string });
-  const actor = { id: user.id, role: user.role || "student" };
   await sqlAs(
     actor,
     `insert into messages (
