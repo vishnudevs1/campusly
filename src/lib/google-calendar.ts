@@ -59,13 +59,20 @@ export async function exchangeGoogleCode(code: string, redirectUri: string) {
 }
 
 async function refreshAccessToken(refreshToken: string) {
+  const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID?.trim() || "";
+  const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET?.trim() || "";
+  if (!clientId || !clientSecret) {
+    const error = new Error("reauth") as Error & { status: number };
+    error.status = 401;
+    throw error;
+  }
   const { res, body } = await googleJson("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       refresh_token: refreshToken,
-      client_id: process.env.GOOGLE_OAUTH_CLIENT_ID || "test-client",
-      client_secret: process.env.GOOGLE_OAUTH_CLIENT_SECRET || "test-secret",
+      client_id: clientId,
+      client_secret: clientSecret,
       grant_type: "refresh_token",
     }),
   });

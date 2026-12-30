@@ -33,8 +33,19 @@ export async function canReadUpload(request: Request, id: string, kind: "file" |
     return true;
   }
 
-  const photo = await sqlAs(admin, "select 1 from event_photos where upload_id = $1", [id]);
-  if (photo.length > 0) return true;
+  const photo = await sqlAs<{ hidden: boolean; deleted_at: string | null; author_id: string }>(
+    admin,
+    `select e.hidden, e.deleted_at, e.author_id
+     from event_photos p
+     join events e on e.id = p.event_id
+     where p.upload_id = $1
+     limit 1`,
+    [id],
+  );
+  if (photo[0]) {
+    if (!photo[0].deleted_at && !photo[0].hidden) return true;
+    return Boolean(user && (user.role === "admin" || user.id === photo[0].author_id));
+  }
 
   const messages = await sqlAs<{ conversation_id: string }>(
     admin,

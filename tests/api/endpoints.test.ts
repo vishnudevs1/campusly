@@ -273,6 +273,29 @@ describe("api endpoints", () => {
     expect(wrong.status).toBe(400);
   });
 
+  it("rejects a session cookie that is only a user id", async () => {
+    const forged = await api("/api/activity?limit=1", {}, "campusly_session=u-vishnu");
+    expect(forged.status).toBe(401);
+    const cookie = await signIn();
+    const allowed = await api("/api/activity?limit=1", {}, cookie);
+    expect(allowed.status).toBe(200);
+  });
+
+  it("keeps festival photos on the public event page", async () => {
+    const cookie = await signIn();
+    const form = new FormData();
+    form.set("photo", new File([PNG], "fest.png", { type: "image/png" }));
+    form.set("caption", "Main gate");
+    const posted = await api("/api/events/evt-unifest/photos", { method: "POST", body: form }, cookie);
+    expect(posted.status).toBe(200);
+    const page = await api("/events/evt-unifest", {}, cookie);
+    const html = await page.text();
+    const uploadId = html.match(/\/api\/files\/([0-9a-f-]{36})/)?.[1];
+    expect(uploadId).toBeTruthy();
+    const photo = await api(`/api/files/${uploadId}`);
+    expect(photo.status).toBe(200);
+  });
+
   it("searches and lists notifications", async () => {
     const cookie = await signIn();
     const search = await api("/api/search?q=Knapsack");

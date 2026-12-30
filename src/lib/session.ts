@@ -104,7 +104,6 @@ async function userFromToken(token: string): Promise<CampusUser | null> {
   if (hashed[0] && new Date(hashed[0].expires_at).getTime() > Date.now()) {
     return getUserById(hashed[0].user_id);
   }
-  if (token.startsWith("u-")) return getUserById(token);
   return null;
 }
 
