@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AudienceBadge } from "@/components/AudienceBadge";
 import { BackLink } from "@/components/BackLink";
-import { ChatPanel } from "@/components/ChatPanel";
+import { QaPanel } from "@/components/QaPanel";
 import { CodeBlock } from "@/components/CodeBlock";
 import { OwnerActions } from "@/components/OwnerActions";
 import { RecipientEditor } from "@/components/RecipientEditor";
@@ -74,12 +74,6 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
     "select id, title, saves, unit from notes where id <> $1 and visibility = 'everyone' and deleted_at is null order by saves desc limit 2",
     [id],
   );
-  const thread = (
-    await sql<{ id: string }>(
-      "select id from conversations where item_kind = 'note' and item_id = $1",
-      [id],
-    )
-  )[0];
   const recipients =
     user?.id === note.author_id
       ? await sql<{ id: string; name: string }>(
@@ -160,9 +154,7 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
             <CodeBlock code={snippet.code} maxLines={3} />
           </div>
         ) : null}
-        {thread ? (
-          <ChatPanel conversationId={thread.id} title="Discussion" canPost={Boolean(user)} currentUserId={user?.id} />
-        ) : null}
+        <QaPanel noteId={note.id} canPost={Boolean(user)} currentUserId={user?.id} />
       </div>
       <aside>
         <div className="eyebrow">Related notes</div>
