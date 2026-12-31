@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AudiencePicker } from "@/components/AudiencePicker";
+import { BackLink } from "@/components/BackLink";
 
 export default function NewSnippetPage() {
   const router = useRouter();
@@ -41,6 +42,7 @@ export default function NewSnippetPage() {
   }
   return (
     <div className="page" style={{ maxWidth: 640 }}>
+      <BackLink href="/snippets" label="Back to Snippets" />
       <h1 className="h1">New snippet</h1>
       <form action={onSubmit} className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <input className="field" name="title" placeholder="Title" required />

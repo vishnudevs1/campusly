@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
+import { BackLink } from "@/components/BackLink";
 import { getSessionUser } from "@/lib/session";
 import { ProfileEditForm } from "./ProfileEditForm";
 
@@ -10,14 +11,8 @@ export default async function ProfileEditPage() {
   if (!user) redirect("/sign-in");
   return (
     <div className="page" style={{ maxWidth: 640 }}>
-      <PageHeader
-        icon="profile"
-        tone="plain"
-        eyebrow="Your VGU batch identity"
-        title="Edit profile"
-        actionHref="/profile"
-        actionLabel="Back to profile"
-      />
+      <BackLink href="/profile" label="Back to profile" />
+      <PageHeader icon="profile" tone="plain" eyebrow="Your VGU batch identity" title="Edit profile" />
       <ProfileEditForm
         initial={{
           name: user.name,

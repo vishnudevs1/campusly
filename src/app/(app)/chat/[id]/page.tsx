@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChatPanel } from "@/components/ChatPanel";
+import { BackLink } from "@/components/BackLink";
 import { sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { canReadConversation } from "@/lib/conversation-access";
@@ -42,6 +43,9 @@ export default async function ChatRoomPage({ params }: { params: Promise<{ id: s
     : [];
   return (
     <div className="lounge-shell" data-theme={theme}>
+      <div className="back-bar">
+        <BackLink href="/chat" label="Back to Chat" />
+      </div>
       <aside className="lounge-side">
         <div className="space">
           <h2 className="h3">Lounges</h2>

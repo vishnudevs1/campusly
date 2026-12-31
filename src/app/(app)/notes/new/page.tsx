@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AudiencePicker } from "@/components/AudiencePicker";
+import { BackLink } from "@/components/BackLink";
 
 export default function NewNotePage() {
   const router = useRouter();
@@ -53,6 +54,7 @@ export default function NewNotePage() {
 
   return (
     <div className="page" style={{ maxWidth: 640 }}>
+      <BackLink href="/notes" label="Back to Notes & PYQs" />
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="space">
           <div>
