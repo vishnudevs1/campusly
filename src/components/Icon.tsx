@@ -25,6 +25,7 @@ import {
   Settings,
   Share2,
   Shield,
+  ShieldCheck,
   Upload,
   User,
   Users,
@@ -63,6 +64,7 @@ export type IconName =
   | "chevron"
   | "check"
   | "deadline"
+  | "verified"
   | "startups";
 
 export type IconTone = "notes" | "code" | "news" | "events" | "chat" | "startups" | "plain";
@@ -108,6 +110,7 @@ const LINE: Record<IconName, LucideIcon> = {
   chevron: ChevronRight,
   check: Check,
   deadline: Calendar,
+  verified: ShieldCheck,
   startups: Rocket,
 };
 
