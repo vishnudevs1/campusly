@@ -28,6 +28,20 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
   const member = await sql("select 1 from circle_members where circle_id = $1 and user_id = $2", [id, user.id]);
   if (circle.visibility !== "public" && member.length === 0) notFound();
   if (!canViewCircle({ visibility: circle.visibility, isMember: member.length > 0 })) notFound();
+  const notes = await sql<{ id: string; title: string; body: string; kind: string; author: string; created_at: string }>(
+    `select n.id, n.title, n.body, n.kind, u.name as author, n.created_at
+     from notes n join users u on u.id = n.author_id
+     where n.circle_id = $1 and n.deleted_at is null and n.hidden = false
+     order by n.created_at desc limit 5`,
+    [id],
+  );
+  const snippets = await sql<{ id: string; title: string; language: string; code: string; author: string; created_at: string }>(
+    `select s.id, s.title, s.language, s.code, u.name as author, s.created_at
+     from snippets s join users u on u.id = s.author_id
+     where s.circle_id = $1 and s.deleted_at is null and s.hidden = false
+     order by s.created_at desc limit 5`,
+    [id],
+  );
   return (
     <div className="page" data-theme={resolveTheme({ circleTheme: circle.theme })}>
       <div
@@ -42,7 +56,7 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
           </div>
           <p className="muted">{circle.description}</p>
           <div className="caption muted">
-            {circle.member_count} members · Led by Vishnu Kumar & Alok Kumar
+            {circle.member_count} members
           </div>
         </div>
         <div className="row">
@@ -61,28 +75,36 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
         <span>Events ({circle.event_count})</span>
         <span>Members ({circle.member_count})</span>
       </div>
-      <article className="card" style={{ background: "var(--lilac-soft)" }}>
-        <div className="caption" style={{ color: "var(--coral)" }}>
-          PINNED BY VISHNU KUMAR
+      {notes.length === 0 && snippets.length === 0 ? (
+        <div className="empty card">
+          <strong>No posts in this circle yet</strong>
+          <p>Share a note or snippet from the circle lounge to start the feed.</p>
         </div>
-        <strong>Welcome to VGU Builders! Drop your GitHub + what you&apos;re shipping for Jan 10 Hackathon</strong>
-        <p className="muted">Starter repo, Base Sepolia faucet links, and mentor office hours are all pinned in Notes.</p>
-      </article>
-      <article className="card">
-        <div className="space caption muted">
-          <span>ALOK KUMAR · 3H AGO</span>
-          <span className="tag tag-code">SOLIDITY SNIPPET</span>
-        </div>
-        <Link href="/snippets/snip-x402">
-          <h2 className="h3">Minimal x402 Payment Gate for Campus Event Tickets</h2>
-        </Link>
-        <pre className="code">contract EventPass {"{"} mapping(address =&gt; bool) public hasTicket; function rsvp() external payable ... {"}"}</pre>
-        <div className="actions">
-          <span>★ 28 stars</span>
-          <span>⑂ 9 forks</span>
-          <span>💬 5 comments</span>
-        </div>
-      </article>
+      ) : null}
+      {notes.map((note) => (
+        <article key={note.id} className="card">
+          <div className="space caption muted">
+            <span>{note.author.toUpperCase()} · {note.kind.toUpperCase()}</span>
+            <span className="tag tag-note">{note.kind.toUpperCase()}</span>
+          </div>
+          <Link href={`/notes/${note.id}`}>
+            <h2 className="h3">{note.title}</h2>
+          </Link>
+          <p className="muted">{note.body.slice(0, 180)}</p>
+        </article>
+      ))}
+      {snippets.map((snippet) => (
+        <article key={snippet.id} className="card">
+          <div className="space caption muted">
+            <span>{snippet.author.toUpperCase()}</span>
+            <span className="tag tag-code">{snippet.language.toUpperCase()}</span>
+          </div>
+          <Link href={`/snippets/${snippet.id}`}>
+            <h2 className="h3">{snippet.title}</h2>
+          </Link>
+          <pre className="code">{snippet.code.split("\n").slice(0, 4).join("\n")}</pre>
+        </article>
+      ))}
     </div>
   );
 }

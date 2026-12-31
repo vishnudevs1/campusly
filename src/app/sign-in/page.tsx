@@ -14,7 +14,15 @@ export default function SignInPage() {
   const [code, setCode] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
   const [seconds, setSeconds] = useState(30);
+  const [emailOtp, setEmailOtp] = useState(false);
   const allowed = isAllowedEmail(email);
+
+  useEffect(() => {
+    void fetch("/api/auth/config")
+      .then((res) => res.json())
+      .then((data: { emailOtp?: boolean }) => setEmailOtp(Boolean(data.emailOtp)))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setSeconds((s) => (s > 0 ? s - 1 : 0)), 1000);
@@ -111,7 +119,7 @@ export default function SignInPage() {
         <span className="si-badge si-badge-lilac">👋 STEP 01 · COLLEGE EMAIL</span>
         <h1 className="si-title">Sign in to your campus</h1>
         <p className="si-desc">We verify your college domain so notes and circles stay student-only.</p>
-        <div className="si-demo">Demo step — no email is sent. Use {DEMO_OTP}.</div>
+        {!emailOtp ? <div className="si-demo">Demo step — no email is sent. Use {DEMO_OTP}.</div> : null}
         <label className="si-field">
           <span>College email</span>
           <input value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -151,7 +159,7 @@ export default function SignInPage() {
             <h1 className="si-title">Sign in to your campus</h1>
             <p className="si-desc">We verify your college domain so notes and circles stay student-only.</p>
           </div>
-          <div className="si-demo">Demo step — no email is sent. After you tap send, use {DEMO_OTP}.</div>
+          {!emailOtp ? <div className="si-demo">Demo step — no email is sent. After you tap send, use {DEMO_OTP}.</div> : null}
           <label className="si-field">
             <span>College email</span>
             <input value={email} onChange={(e) => setEmail(e.target.value)} />

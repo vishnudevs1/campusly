@@ -57,7 +57,7 @@ export default function NewEventPage() {
         <input type="hidden" name="campus" value="VGU Jaipur" />
         <label className="label">
           Attach snippet
-          <input className="field" name="attachedSnippetId" defaultValue="snip-x402" />
+          <input className="field" name="attachedSnippetId" placeholder="Optional snippet ID" />
         </label>
         <textarea className="field textarea" name="description" placeholder="Agenda" />
         {error ? <div className="alert">{error}</div> : null}
