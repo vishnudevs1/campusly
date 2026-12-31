@@ -16,7 +16,7 @@ export default async function SearchPage({
   const q = rawQ.trim();
   const tab: SearchTab = rawTab === "notes" || rawTab === "snippets" || rawTab === "events" ? rawTab : "all";
   const query = `%${q}%`;
-  const [notes, snippets, events] = await Promise.all([
+  const [notes, snippets, events, recent] = await Promise.all([
     sql<{ id: string; title: string; kind: string; pages: number; saves: number; author: string }>(
       `select n.id, n.title, n.kind, n.pages, n.saves, u.name as author from notes n join users u on u.id = n.author_id
        where (n.title ilike $1 or n.body ilike $1) and n.visibility = 'everyone' and n.deleted_at is null and n.hidden = false limit 8`,
@@ -31,6 +31,13 @@ export default async function SearchPage({
        where title ilike $1 and approval_status = 'approved' and deleted_at is null and hidden = false limit 8`,
       [query],
     ),
+    q
+      ? Promise.resolve([] as Array<{ id: string; title: string; kind: string }>)
+      : sql<{ id: string; title: string; kind: string }>(
+          `select id, title, kind from notes
+           where visibility = 'everyone' and deleted_at is null and hidden = false
+           order by created_at desc limit 5`,
+        ),
   ]);
   const total = notes.length + snippets.length + events.length;
   const shownTotal =
@@ -67,16 +74,17 @@ export default async function SearchPage({
         }
       />
       <form className="card space">
-        <input className="field" name="q" defaultValue={q} placeholder="Search notes, code, events" aria-label="Search campus" />
+        <input className="field" name="q" defaultValue={q} placeholder="Search campus" aria-label="Search campus" />
         {tab !== "all" ? <input type="hidden" name="tab" value={tab} /> : null}
         <button className="btn btn-primary" type="submit">
           Search
         </button>
       </form>
+      {q ? (
       <div className="space">
         <span className="caption muted">
           {shownTotal} {shownTotal === 1 ? "result" : "results"}
-          {q ? ` for “${q}”` : ""}
+          {` for “${q}”`}
         </span>
         {q ? (
           <Link className="caption" href={`/search${tab !== "all" ? `?tab=${tab}` : ""}`}>
@@ -84,7 +92,24 @@ export default async function SearchPage({
           </Link>
         ) : null}
       </div>
-      <div className="row">
+      ) : (
+        <div className="search-recent">
+          <div className="eyebrow">Recent notes and PYQs</div>
+          {recent.length === 0 ? <p className="caption muted">No recent uploads yet. Try a trending search.</p> : null}
+          {recent.map((note) => (
+            <Link key={note.id} href={`/notes/${note.id}`} className="card space">
+              <div>
+                <div className="caption" style={{ color: "var(--lilac-ink)" }}>
+                  {note.kind.toUpperCase()}
+                </div>
+                <strong>{note.title}</strong>
+              </div>
+              <span>Open →</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      <div className="row search-trending">
         <span className="caption muted">TRENDING:</span>
         {["OS PYQ 2026", "Solidity x402", "VGU Hackathon", "Flipkart GRID"].map((t) => (
           <Link key={t} href={`/search?q=${encodeURIComponent(t)}`} className="chip">
@@ -92,7 +117,7 @@ export default async function SearchPage({
           </Link>
         ))}
       </div>
-      {tab === "all" || tab === "notes" ? notes.map((note) => (
+      {q && (tab === "all" || tab === "notes") ? notes.map((note) => (
         <IntentLink key={note.id} href={`/notes/${note.id}`} className="card space">
           <div>
             <div className="caption" style={{ color: "var(--lilac-ink)" }}>
@@ -106,7 +131,7 @@ export default async function SearchPage({
           <span>Open →</span>
         </IntentLink>
       )) : null}
-      {tab === "all" || tab === "snippets" ? snippets.map((snippet) => (
+      {q && (tab === "all" || tab === "snippets") ? snippets.map((snippet) => (
         <IntentLink key={snippet.id} href={`/snippets/${snippet.id}`} className="card space">
           <div>
             <div className="caption" style={{ color: "var(--lime-ink)" }}>
@@ -120,7 +145,7 @@ export default async function SearchPage({
           <span>Copy →</span>
         </IntentLink>
       )) : null}
-      {tab === "all" || tab === "events" ? events.map((event) => (
+      {q && (tab === "all" || tab === "events") ? events.map((event) => (
         <div key={event.id} className="card space">
           <div>
             <div className="caption" style={{ color: "var(--coral)" }}>
@@ -136,7 +161,7 @@ export default async function SearchPage({
           </Link>
         </div>
       )) : null}
-      {shownTotal === 0 ? (
+      {q && shownTotal === 0 ? (
         <div className="empty card">
           <strong>No matches</strong>
           <p>Try a unit name, snippet, or campus event.</p>

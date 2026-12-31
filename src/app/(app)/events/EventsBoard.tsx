@@ -46,6 +46,9 @@ export function EventsBoard({
         <div className="empty card">
           <strong>No events in {chip}</strong>
           <p>Try another category or host a meetup.</p>
+          <Link href="/events/new" className="btn btn-primary">
+            Host event
+          </Link>
         </div>
       ) : null}
       {[...groups.entries()].map(([day, list]) => {

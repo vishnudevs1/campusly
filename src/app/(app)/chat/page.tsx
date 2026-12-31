@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { IntentLink } from "@/components/IntentLink";
 import { PageHeader } from "@/components/PageHeader";
-import { sql } from "@/lib/db";
+import { timeAgo } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
+import { conversationPreviews, unreadCounts } from "@/lib/unread";
 
 export const dynamic = "force-dynamic";
 
@@ -14,17 +15,9 @@ export default async function ChatIndexPage({
   const { tab: rawTab } = await searchParams;
   const tab = rawTab === "dm" ? "dm" : "lounges";
   const user = await getSessionUser();
-  const lounges = await sql<{ id: string; title: string }>(
-    "select id, title from conversations where kind = 'lounge' order by title",
-  );
-  const dms = user
-    ? await sql<{ id: string; title: string }>(
-        `select c.id, c.title from conversations c
-         join conversation_members m on m.conversation_id = c.id
-         where c.kind = 'dm' and m.user_id = $1`,
-        [user.id],
-      )
-    : [];
+  const lounges = user ? await conversationPreviews(user.id, "lounge") : [];
+  const dms = user ? await conversationPreviews(user.id, "dm") : [];
+  const unread = user ? (await unreadCounts(user.id)).chat : 0;
   return (
     <div className="page page-chat">
       <PageHeader
@@ -45,6 +38,7 @@ export default async function ChatIndexPage({
           </>
         }
       />
+      {unread > 0 ? <p className="caption muted">{unread} unread</p> : null}
       {tab === "lounges" ? (
         lounges.length === 0 ? (
           <div className="empty card">
@@ -53,9 +47,15 @@ export default async function ChatIndexPage({
           </div>
         ) : (
           lounges.map((lounge) => (
-            <IntentLink key={lounge.id} href={`/chat/${lounge.id}`} className="card space">
-              <strong>{lounge.title}</strong>
-              <span className="caption muted">Open lounge →</span>
+            <IntentLink key={lounge.id} href={`/chat/${lounge.id}`} className="card space lounge-row">
+              <div>
+                <strong>{lounge.title}</strong>
+                <div className="caption muted">{lounge.last_body?.trim() || "No messages yet"}</div>
+              </div>
+              <div className="lounge-row-meta">
+                {lounge.last_at ? <span className="caption muted">{timeAgo(lounge.last_at)}</span> : null}
+                {lounge.unread > 0 ? <span className="badge">{lounge.unread}</span> : null}
+              </div>
             </IntentLink>
           ))
         )
@@ -66,9 +66,15 @@ export default async function ChatIndexPage({
         </div>
       ) : (
         dms.map((dm) => (
-          <IntentLink key={dm.id} href={`/chat/${dm.id}`} className="card space">
-            <strong>{dm.title}</strong>
-            <span className="caption muted">Open message →</span>
+          <IntentLink key={dm.id} href={`/chat/${dm.id}`} className="card space lounge-row">
+            <div>
+              <strong>{dm.title}</strong>
+              <div className="caption muted">{dm.last_body?.trim() || "No messages yet"}</div>
+            </div>
+            <div className="lounge-row-meta">
+              {dm.last_at ? <span className="caption muted">{timeAgo(dm.last_at)}</span> : null}
+              {dm.unread > 0 ? <span className="badge">{dm.unread}</span> : null}
+            </div>
           </IntentLink>
         ))
       )}

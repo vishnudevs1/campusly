@@ -6,6 +6,7 @@ import { GrievanceFooter } from "@/components/GrievanceFooter";
 import { ListMemoryBoot } from "@/components/ListMemoryBoot";
 import { ViewTransitionBoot } from "@/components/ViewTransitionBoot";
 import { getSessionUser } from "@/lib/session";
+import { unreadCounts } from "@/lib/unread";
 
 const geistMono = localFont({
   src: "../../fonts/geist-mono-subset.woff2",
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { isPilotInvited } = await import("@/lib/pilot");
   if (!(await isPilotInvited(user.email))) redirect(`/waitlist?email=${encodeURIComponent(user.email)}`);
   if (!user.onboarded) redirect("/onboarding");
+  const unread = await unreadCounts(user.id);
   return (
     <div
       className={`${geistMono.variable} ${bricolage.variable}`}
@@ -43,7 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     >
       <ListMemoryBoot />
       <ViewTransitionBoot />
-      <AppShell user={user}>
+      <AppShell user={user} chatUnread={unread.chat} activityUnread={unread.activity}>
         {children}
         <GrievanceFooter />
       </AppShell>
