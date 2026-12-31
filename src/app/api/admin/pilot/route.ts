@@ -32,6 +32,7 @@ export async function POST(request: Request) {
     action?: string;
     email?: string;
     hours?: number;
+    maxUses?: number;
     reason?: string;
   };
   const reason = (body.reason ?? "Pilot invite").trim() || "Pilot invite";
@@ -46,16 +47,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
   if (body.action === "link") {
-    const link = await createInviteLink(user.id, body.email, body.hours ?? 72);
+    const link = await createInviteLink(user.id, body.email, body.hours ?? 72, body.maxUses ?? 1);
+    const url = `${new URL(request.url).origin}${link.url}`;
     await writeAudit({
       actorId: user.id,
       action: "pilot_link",
       targetKind: "invite",
       targetId: link.token,
       reason,
-      meta: { email: body.email ?? null, expiresAt: link.expiresAt },
+      meta: { email: body.email ?? null, expiresAt: link.expiresAt, maxUses: link.maxUses },
     });
-    return NextResponse.json({ ok: true, ...link });
+    return NextResponse.json({ ok: true, ...link, url });
   }
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });
 }
