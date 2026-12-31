@@ -7,6 +7,7 @@ import { ensureLostFoundSamples } from "./lost-found-seed";
 type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
 
 export async function ensureLaunchSeed(query: Query) {
+  if (process.env.SEED_DEMO_DATA === "0") return;
   await ensureVguEvents(query);
   await ensureAcademicCalendar(query);
   await ensureLostFoundSamples(query);

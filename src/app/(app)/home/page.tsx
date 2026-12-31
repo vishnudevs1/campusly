@@ -101,13 +101,14 @@ export default async function HomePage() {
   return (
     <div className="home-grid">
       <div className="feed">
-        <div className="space">
-          <div>
-            <div className="eyebrow">VGU Jaipur · {APP_SAMPLE_LABEL}</div>
-            <h1 className="h2">Today in your circle</h1>
+        <div className="home-top">
+          <div className="home-tabs">
+            <span className="on">For You</span>
+            <span>Following</span>
+            <span>Campus</span>
           </div>
-          <Link href="/search" className="field" style={{ width: 220, display: "flex", alignItems: "center" }}>
-            Search notes, code...
+          <Link href="/search" className="field home-search">
+            Search notes, memes...
           </Link>
         </div>
         {forms.length > 0 ? (

@@ -35,6 +35,13 @@ export function EventsBoard({
   }
   return (
     <>
+      <div className="events-toolbar">
+        <div className="view-switch">
+          <span className="on">List</span>
+          <span>Gallery</span>
+          <span>Calendar</span>
+        </div>
+      </div>
       <div className="tabs" data-testid="event-chips">
         {EVENT_CHIPS.map((value) => (
           <button key={value} type="button" className={chip === value ? "on" : ""} onClick={() => setChip(value)}>
