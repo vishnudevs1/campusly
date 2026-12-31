@@ -61,7 +61,7 @@ export default function SignInPage() {
     setCodeSent(true);
   }
 
-  async function verify(rawCode?: string) {
+  async function verify() {
     if (verifyingRef.current) return;
     verifyingRef.current = true;
     setVerifying(true);
@@ -73,7 +73,7 @@ export default function SignInPage() {
         body: JSON.stringify({
           action: "verify",
           email,
-          code: rawCode ?? code.join(""),
+          code: code.join(""),
           invite: new URLSearchParams(window.location.search).get("invite") || undefined,
         }),
       });
@@ -93,6 +93,15 @@ export default function SignInPage() {
     }
   }
 
+  function focusDigit(index: number) {
+    window.setTimeout(() => {
+      const element = otpRefs.current[index];
+      if (!element) return;
+      element.focus();
+      element.select();
+    }, 0);
+  }
+
   function enterDigit(index: number, raw: string) {
     const digits = raw.replace(/\D/g, "");
     const next = [...code];
@@ -106,29 +115,24 @@ export default function SignInPage() {
         next[index + offset] = digit;
       });
       setCode(next);
-      otpRefs.current[Math.min(index + digits.length, 5)]?.focus();
-      if (next.every(Boolean)) void verify(next.join(""));
+      focusDigit(Math.min(index + digits.length, 5));
       return;
     }
     next[index] = digits;
     setCode(next);
-    if (index < 5) {
-      otpRefs.current[index + 1]?.focus();
-    } else if (next.every(Boolean)) {
-      void verify(next.join(""));
-    }
+    if (index < 5) focusDigit(index + 1);
   }
 
   function handleOtpKey(event: React.KeyboardEvent<HTMLInputElement>, index: number) {
     if (event.key === "Backspace" && !code[index] && index > 0) {
       event.preventDefault();
-      otpRefs.current[index - 1]?.focus();
+      focusDigit(index - 1);
     } else if (event.key === "ArrowLeft" && index > 0) {
       event.preventDefault();
-      otpRefs.current[index - 1]?.focus();
+      focusDigit(index - 1);
     } else if (event.key === "ArrowRight" && index < 5) {
       event.preventDefault();
-      otpRefs.current[index + 1]?.focus();
+      focusDigit(index + 1);
     }
   }
 
@@ -147,8 +151,17 @@ export default function SignInPage() {
           inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
           onKeyDown={(event) => handleOtpKey(event, i)}
+          onKeyUp={(event) => {
+            if (i < 5 && /^[0-9]$/.test(event.key) && code[i]) {
+              window.setTimeout(() => {
+                if (document.activeElement === otpRefs.current[i]) focusDigit(i + 1);
+              }, 10);
+            }
+          }}
           onChange={(event) => enterDigit(i, event.target.value)}
           disabled={verifying}
+          type="tel"
+          pattern="[0-9]*"
           onPaste={(event) => {
             const pasted = event.clipboardData.getData("text");
             if (/\d/.test(pasted)) {
