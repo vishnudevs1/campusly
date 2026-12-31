@@ -102,7 +102,11 @@ export async function POST(request: Request) {
           [startup.id, user.id],
         );
         if (inserted[0]) {
-          await sql("update startups set followers_count = followers_count + 1 where id = $1", [startup.id]);
+          await sqlAs(
+            { id: "system", role: "admin" },
+            "update startups set followers_count = followers_count + 1 where id = $1",
+            [startup.id],
+          );
         }
       } else {
         const deleted = await sql<{ startup_id: string }>(
@@ -110,10 +114,18 @@ export async function POST(request: Request) {
           [startup.id, user.id],
         );
         if (deleted[0]) {
-          await sql("update startups set followers_count = greatest(followers_count - 1, 0) where id = $1", [startup.id]);
+          await sqlAs(
+            { id: "system", role: "admin" },
+            "update startups set followers_count = greatest(followers_count - 1, 0) where id = $1",
+            [startup.id],
+          );
         }
       }
-      const count = await sql<{ followers_count: number }>("select followers_count from startups where id = $1", [startup.id]);
+      const count = await sqlAs<{ followers_count: number }>(
+        { id: "system", role: "admin" },
+        "select followers_count from startups where id = $1",
+        [startup.id],
+      );
       const followers = Number(count[0]?.followers_count ?? 0);
       const followingRows = await sql<{ user_id: string }>(
         "select user_id from startup_follows where startup_id = $1 and user_id = $2",
@@ -167,6 +179,13 @@ export async function POST(request: Request) {
       if (body.action === "feature") {
         await sqlAs({ id: user.id, role: "admin" }, "update startups set featured = true where id = $1", [startup.id]);
       }
+      await writeAudit({
+        actorId: user.id,
+        action: body.action === "feature" ? "feature_startup" : "unfeature_startup",
+        targetKind: "startup",
+        targetId: startup.id,
+        reason: body.action === "feature" ? "Featured from the startups queue" : "Unfeatured from the startups queue",
+      });
       revalidatePath("/startups");
       revalidatePath("/admin/startups");
       return NextResponse.json({ ok: true, featured: body.action === "feature" });

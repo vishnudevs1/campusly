@@ -659,6 +659,41 @@ describe("api endpoints", () => {
     expect(listedBody.badge).toBe(true);
   });
 
+  it("increments the follower count when a student follows another student's startup", async () => {
+    const cookie = await signIn("vishnu.kumar@vgu.ac.in");
+    const before = await api("/api/startups", {}, cookie);
+    const beforeBody = (await before.json()) as { items: Array<{ id: string; followers_count: number; submitter_id: string }> };
+    const target = beforeBody.items.find((item) => item.id === "startup-agrosense");
+    expect(target?.submitter_id).toBe("u-karan");
+    const start = target?.followers_count ?? 0;
+    const followed = await api(
+      "/api/startups",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "follow", id: "startup-agrosense" }),
+      },
+      cookie,
+    );
+    expect(followed.status).toBe(200);
+    const followedBody = (await followed.json()) as { following?: boolean; followersCount?: number };
+    expect(followedBody.following).toBe(true);
+    expect(followedBody.followersCount).toBe(start + 1);
+    const unfollowed = await api(
+      "/api/startups",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "unfollow", id: "startup-agrosense" }),
+      },
+      cookie,
+    );
+    expect(unfollowed.status).toBe(200);
+    const unfollowedBody = (await unfollowed.json()) as { following?: boolean; followersCount?: number };
+    expect(unfollowedBody.following).toBe(false);
+    expect(unfollowedBody.followersCount).toBe(start);
+  });
+
   it("does not publicly cache signed-in startup pages or the listing API", async () => {
     const guestPage = await api("/startups", { redirect: "manual" });
     expect(guestPage.headers.get("cache-control") || "").toContain("private");

@@ -15,8 +15,24 @@ update startups set stage = 'Live' where stage in ('Revenue', 'Scaling');
 update startups set category = 'AgriTech' where category = 'Climate';
 update startups set category = 'HealthTech' where category = 'Health';
 update startups set category = 'AI / SaaS' where category in ('DevTools', 'FinTech', 'Other', 'Consumer');
-update startups set founded_year = 2025 where founded_year is null;
+update startups set founded_year = 2025
+where founded_year is null
+  and id in ('startup-campuskart', 'startup-agrosense', 'startup-notesai');
 update startups set contact_email = contact where contact_email is null and contact like '%@%';
+
+-- Keep the earliest row's slug and suffix later collisions before the unique index.
+with ranked as (
+  select id,
+         slug,
+         row_number() over (partition by slug order by created_at, id) as n
+  from startups
+  where slug is not null and slug <> ''
+)
+update startups s
+set slug = ranked.slug || '-' || ranked.id
+from ranked
+where s.id = ranked.id
+  and ranked.n > 1;
 
 create unique index if not exists startups_slug_unique on startups (slug);
 
@@ -74,6 +90,10 @@ select 'su-' || s.id || '-1', s.id, current_date, s.one_liner
 from startups s
 on conflict (id) do nothing;
 
+update startups
+set slug = slug || '-' || id
+where slug = 'kisanpulse' and id <> 'startup-campuskart';
+
 update startups set
   name = 'KisanPulse',
   slug = 'kisanpulse',
@@ -82,7 +102,11 @@ update startups set
   stage = 'MVP',
   category = 'AgriTech',
   founded_year = 2025,
-  featured = true,
+  featured = case
+    when exists (select 1 from startups other where other.featured = true and other.id <> 'startup-campuskart')
+      then startups.featured
+    else true
+  end,
   hiring = true,
   website = 'https://kisanpulse.in',
   contact = 'founders@kisanpulse.in',
@@ -91,7 +115,13 @@ update startups set
   followers_count = 84
 where id = 'startup-campuskart';
 
-update startups set featured = false where id <> 'startup-campuskart';
+update startups set featured = false
+where id in ('startup-agrosense', 'startup-notesai')
+  and exists (select 1 from startups where id = 'startup-campuskart' and featured = true);
+
+update startups
+set slug = slug || '-' || id
+where slug = 'chairoute' and id <> 'startup-agrosense';
 
 update startups set
   name = 'ChaiRoute',
@@ -107,7 +137,17 @@ insert into startups (
   id, slug, college_id, submitter_id, name, one_liner, description, stage, category,
   website, contact, contact_email, hiring, careers_url, founded_year, featured, approval_status, followers_count
 )
-select sample.*
+select
+  sample.id,
+  case
+    when exists (
+      select 1 from startups existing
+      where existing.slug = sample.slug and existing.id <> sample.id
+    ) then sample.slug || '-' || sample.id
+    else sample.slug
+  end,
+  sample.college_id, sample.submitter_id, sample.name, sample.one_liner, sample.description, sample.stage, sample.category,
+  sample.website, sample.contact, sample.contact_email, sample.hiring, sample.careers_url, sample.founded_year, sample.featured, sample.approval_status, sample.followers_count
 from (
   values
     ('startup-jaipurcraft', 'jaipurcraft-ai', 'col-vgu', 'u-vishnu', 'JaipurCraft AI', 'WhatsApp storefront & catalog builder for Sanganer block-print artisans.', 'JaipurCraft AI helps Sanganer artisans list block-print pieces on WhatsApp with a simple catalog.', 'Idea', 'Commerce', 'https://jaipurcraft.example', 'hello@jaipurcraft.example', 'hello@jaipurcraft.example', true, 'https://jaipurcraft.example/apply', 2026, false, 'approved', 12),
@@ -141,6 +181,10 @@ from (
 ) as sample (id, startup_id, title, commitment, compensation, apply_url_or_email, is_open, sort_order)
 where exists (select 1 from startups where startups.id = sample.startup_id)
 on conflict (id) do nothing;
+
+update startups
+set slug = slug || '-' || id
+where slug = 'codesathi' and id <> 'startup-notesai';
 
 update startups set
   name = 'CodeSathi',

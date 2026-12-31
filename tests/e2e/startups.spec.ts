@@ -10,11 +10,13 @@ test.beforeEach(async ({ page }, testInfo) => {
 
 async function signIn(page: Page, email: string) {
   await page.goto("/sign-in");
-  await page.locator(".si-field input:visible").first().fill(email);
-  await page.locator("button:visible", { hasText: "Send 6-digit code" }).click();
+  await page.locator(".si-field:visible input").fill(email);
+  await page.locator("button.si-btn-primary:visible", { hasText: "Send 6-digit code" }).click();
   const code = "482917";
+  const boxes = page.locator(".otp-box:visible");
+  await boxes.first().waitFor();
   for (let i = 0; i < 6; i += 1) {
-    await page.locator(".otp-box:visible").nth(i).fill(code[i]!);
+    await boxes.nth(i).fill(code[i]!);
   }
   await page.locator("button:visible", { hasText: "Verify" }).click();
   await page.waitForURL(/\/(home|onboarding)/);
