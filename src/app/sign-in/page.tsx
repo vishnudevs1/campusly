@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ALLOWED_EMAIL_ERROR, DEMO_OTP, isAllowedEmail } from "@/brand";
 import { BrandLockup } from "@/components/BrandLockup";
 import { LegalLinks } from "@/components/LegalLinks";
@@ -17,6 +17,7 @@ export default function SignInPage() {
   const [seconds, setSeconds] = useState(30);
   const [emailOtp, setEmailOtp] = useState(false);
   const [adminEmails, setAdminEmails] = useState<string[]>([]);
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
   const allowed = !email.trim() || isAllowedEmail(email) || adminEmails.includes(email.trim().toLowerCase());
 
   useEffect(() => {
@@ -81,19 +82,62 @@ export default function SignInPage() {
     router.push(data.onboarded ? "/home" : "/onboarding");
   }
 
+  function enterDigit(index: number, raw: string) {
+    const digits = raw.replace(/\D/g, "");
+    const next = [...code];
+    if (!digits) {
+      next[index] = "";
+      setCode(next);
+      return;
+    }
+    if (digits.length > 1) {
+      digits.slice(0, 6 - index).split("").forEach((digit, offset) => {
+        next[index + offset] = digit;
+      });
+      setCode(next);
+      otpRefs.current[Math.min(index + digits.length, 5)]?.focus();
+      return;
+    }
+    next[index] = digits;
+    setCode(next);
+    if (index < 5) otpRefs.current[index + 1]?.focus();
+  }
+
+  function handleOtpKey(event: React.KeyboardEvent<HTMLInputElement>, index: number) {
+    if (event.key === "Backspace" && !code[index] && index > 0) {
+      event.preventDefault();
+      otpRefs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowLeft" && index > 0) {
+      event.preventDefault();
+      otpRefs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowRight" && index < 5) {
+      event.preventDefault();
+      otpRefs.current[index + 1]?.focus();
+    }
+  }
+
   const otp = (
     <div className="otp-row">
       {code.map((digit, i) => (
         <input
           key={i}
+          ref={(element) => {
+            otpRefs.current[i] = element;
+          }}
           aria-label={`Digit ${i + 1}`}
           className={`otp-box ${digit ? "filled" : ""} ${i === code.findIndex((d) => !d) ? "active" : ""}`}
           value={digit}
           maxLength={1}
-          onChange={(e) => {
-            const next = [...code];
-            next[i] = e.target.value.replace(/\D/g, "").slice(-1);
-            setCode(next);
+          inputMode="numeric"
+          autoComplete={i === 0 ? "one-time-code" : "off"}
+          onKeyDown={(event) => handleOtpKey(event, i)}
+          onChange={(event) => enterDigit(i, event.target.value)}
+          onPaste={(event) => {
+            const pasted = event.clipboardData.getData("text");
+            if (/\d/.test(pasted)) {
+              event.preventDefault();
+              enterDigit(i, pasted);
+            }
           }}
         />
       ))}
