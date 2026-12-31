@@ -7,6 +7,8 @@ import { getSessionUser } from "@/lib/session";
 import { canReadConversation } from "@/lib/conversation-access";
 import { canViewCircle } from "@/lib/permissions";
 import { resolveTheme } from "@/lib/theme";
+import { conversationPreviews, unreadCounts } from "@/lib/unread";
+import { timeAgo } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -30,17 +32,9 @@ export default async function ChatRoomPage({ params }: { params: Promise<{ id: s
     if (!canViewCircle({ visibility: circle.visibility, isMember: member.length > 0 })) notFound();
   }
   const theme = resolveTheme({ circleTheme: circle?.theme, conversationTheme: room.theme });
-  const lounges = await sql<{ id: string; title: string }>(
-    "select id, title from conversations where kind = 'lounge' order by title",
-  );
-  const dms = user
-    ? await sql<{ id: string; title: string }>(
-        `select c.id, c.title from conversations c
-         join conversation_members m on m.conversation_id = c.id
-         where c.kind = 'dm' and m.user_id = $1`,
-        [user.id],
-      )
-    : [];
+  const lounges = user ? await conversationPreviews(user.id, "lounge") : [];
+  const dms = user ? await conversationPreviews(user.id, "dm") : [];
+  const unread = user ? (await unreadCounts(user.id)).chat : 0;
   return (
     <div className="lounge-shell" data-theme={theme}>
       <div className="back-bar">
@@ -49,14 +43,18 @@ export default async function ChatRoomPage({ params }: { params: Promise<{ id: s
       <aside className="lounge-side">
         <div className="space">
           <h2 className="h3">Lounges</h2>
-          <span className="tag tag-chat">5 unread</span>
+          {unread > 0 ? <span className="tag tag-chat">{unread} unread</span> : null}
         </div>
         <input className="field" placeholder="Search lounges or friends..." />
         <div className="eyebrow">Circle lounges</div>
         {lounges.map((lounge) => (
           <Link key={lounge.id} href={`/chat/${lounge.id}`} className={`chat-item ${lounge.id === id ? "on" : ""}`}>
             <strong>{lounge.title}</strong>
-            <div className="caption muted">Open lounge</div>
+            <div className="caption muted">{lounge.last_body?.trim() || "No messages yet"}</div>
+            <div className="lounge-row-meta">
+              {lounge.last_at ? <span className="caption muted">{timeAgo(lounge.last_at)}</span> : null}
+              {lounge.unread > 0 ? <span className="badge">{lounge.unread}</span> : null}
+            </div>
           </Link>
         ))}
         <div className="eyebrow">Direct messages</div>
