@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { clearDraft, readDraft, writeDraft } from "@/lib/drafts";
+import { MessageReceipt, type ReceiptState } from "@/lib/message-receipt";
 
 type Message = {
   id: string;
@@ -24,6 +26,9 @@ type Message = {
   parent_id?: string | null;
   pinned_at?: string | null;
   reply_to_id?: string | null;
+  receipt?: ReceiptState | null;
+  quote?: { id: string; body: string; author_name: string } | null;
+  failedPayload?: Record<string, unknown>;
 };
 
 type KlipyItem = { id: string; title: string; previewUrl: string; url: string };
@@ -76,6 +81,9 @@ export function ChatPanel({
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [openThread, setOpenThread] = useState<string | null>(null);
   const pressTimer = useRef<number | null>(null);
+  const swipeStart = useRef<{ x: number; y: number; id: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
   const lastTyping = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -83,7 +91,10 @@ export function ChatPanel({
 
   async function load() {
     const res = await fetch(`/api/chat/${conversationId}?limit=40`);
-    if (!res.ok) return;
+    if (!res.ok) {
+      setLoading(false);
+      return;
+    }
     const data = (await res.json()) as {
       messages: Message[];
       typing: string[];
@@ -100,6 +111,7 @@ export function ChatPanel({
     setCanManage(Boolean(data.canManage));
     setRoomKind(data.kind ?? "lounge");
     setSlowmodeSeconds(data.slowmodeSeconds ?? 0);
+    setLoading(false);
     if (data.messages.some((m) => m.link_state === "checking")) {
       void fetch("/api/jobs/drain", { method: "POST" });
     }
@@ -115,12 +127,23 @@ export function ChatPanel({
   }
 
   useEffect(() => {
+    const draft = readDraft<string>("chat", conversationId);
+    if (draft) setBody(draft);
     void load();
+    void fetch(`/api/chat/${conversationId}/read`, { method: "POST" });
     let source: EventSource | null = null;
     let stopped = false;
     const connect = () => {
       source = new EventSource(`/api/live?channel=${encodeURIComponent(conversationId)}`);
-      source.onmessage = () => void load();
+      source.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data) as { type?: string };
+          if (payload.type === "read" || payload.type === "ping" || payload.type === "hello") return;
+        } catch {
+          /* reload on unparsed live events */
+        }
+        void load();
+      };
       source.onerror = () => {
         source?.close();
         if (!stopped) window.setTimeout(connect, 1500);
@@ -173,24 +196,45 @@ export function ChatPanel({
       link_image: null,
       created_at: new Date().toISOString(),
       reactions: [],
+      receipt: "sending",
+      reply_to_id: typeof payload.replyToId === "string" ? payload.replyToId : null,
+      failedPayload: payload,
     };
-    setMessages((prev) => [...prev, optimistic]);
+    setMessages((prev) => [...prev.filter((message) => message.id !== payload.retryId), optimistic]);
     setBody("");
     setPicker(null);
+    setReplyTo(null);
     setPostError("");
-    const res = await fetch(`/api/chat/${conversationId}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) {
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      setPostError(data.error ?? "Could not send");
-      setMessages((prev) => prev.filter((message) => message.id !== optimistic.id));
-      setBody(String(payload.body ?? ""));
-      return;
+    clearDraft("chat", conversationId);
+    try {
+      const res = await fetch(`/api/chat/${conversationId}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setPostError(data.error ?? "Could not send");
+        setMessages((prev) =>
+          prev.map((message) =>
+            message.id === optimistic.id ? { ...message, receipt: "failed", failedPayload: payload } : message,
+          ),
+        );
+        setBody(String(payload.body ?? ""));
+        writeDraft("chat", String(payload.body ?? ""), conversationId);
+        return;
+      }
+      setMessages((prev) =>
+        prev.map((message) => (message.id === optimistic.id ? { ...message, receipt: "sent" } : message)),
+      );
+      await load();
+    } catch {
+      setMessages((prev) =>
+        prev.map((message) =>
+          message.id === optimistic.id ? { ...message, receipt: "failed", failedPayload: payload } : message,
+        ),
+      );
     }
-    await load();
   }
 
   async function upload(file: File, kind: string) {
@@ -265,7 +309,14 @@ export function ChatPanel({
             Load earlier messages
           </button>
         ) : null}
-        {messages.length === 0 ? (
+        {loading ? (
+          <div className="qa-skel-list" data-testid="chat-skeleton" aria-hidden>
+            <div className="qa-skel" />
+            <div className="qa-skel short" />
+            <div className="qa-skel" />
+          </div>
+        ) : null}
+        {!loading && messages.length === 0 ? (
           <div className="empty">
             <strong>No messages yet</strong>
             <p>Drop the first note, snippet link, or sticker.</p>
@@ -277,17 +328,53 @@ export function ChatPanel({
           .map((message) => (
           <article
             key={message.id}
+            id={`msg-${message.id}`}
             data-testid="chat-message"
-            onPointerDown={() => {
+            onPointerDown={(event) => {
+              try {
+                event.currentTarget.setPointerCapture(event.pointerId);
+              } catch {
+                /* synthetic events in tests may not carry a capturable pointer */
+              }
+              swipeStart.current = { x: event.clientX, y: event.clientY, id: message.id };
               pressTimer.current = window.setTimeout(() => setMenuFor(message), 480);
             }}
-            onPointerUp={() => {
+            onPointerUp={(event) => {
               if (pressTimer.current) window.clearTimeout(pressTimer.current);
+              const start = swipeStart.current;
+              swipeStart.current = null;
+              if (!start || start.id !== message.id) return;
+              const dx = event.clientX - start.x;
+              const dy = event.clientY - start.y;
+              if (dx > 56 && Math.abs(dy) < 40) setReplyTo(message);
+            }}
+            onPointerMove={(event) => {
+              const start = swipeStart.current;
+              if (!start) return;
+              if (Math.abs(event.clientX - start.x) > 8 || Math.abs(event.clientY - start.y) > 8) {
+                if (pressTimer.current) window.clearTimeout(pressTimer.current);
+              }
             }}
             onPointerLeave={() => {
               if (pressTimer.current) window.clearTimeout(pressTimer.current);
             }}
+            onPointerCancel={() => {
+              swipeStart.current = null;
+              if (pressTimer.current) window.clearTimeout(pressTimer.current);
+            }}
           >
+            {message.quote ? (
+              <button
+                className="quote-chip chat-tap"
+                type="button"
+                onClick={() => document.getElementById(`msg-${message.quote?.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+              >
+                <Icon name="reply" size={16} />
+                <span>
+                  {message.quote.author_name}: {message.quote.body}
+                </span>
+              </button>
+            ) : null}
             <div className="row">
               <span className="avatar avatar-sm">{message.author_initials}</span>
               <strong>{message.author_name}</strong>
@@ -297,6 +384,21 @@ export function ChatPanel({
                   minute: "2-digit",
                 })}
               </span>
+              {message.receipt ? (
+                <button
+                  className={`receipt receipt-${message.receipt}`}
+                  type="button"
+                  data-testid="message-receipt"
+                  aria-label={MessageReceipt.label(message.receipt)}
+                  onClick={() => {
+                    if (message.receipt === "failed" && message.failedPayload) {
+                      void send({ ...message.failedPayload, retryId: message.id });
+                    }
+                  }}
+                >
+                  {MessageReceipt.ticks(message.receipt)} {MessageReceipt.label(message.receipt)}
+                </button>
+              ) : null}
             </div>
             {message.link_state === "checking" ? (
               <div className="preview preview-checking" style={{ marginTop: 8 }}>
@@ -543,6 +645,17 @@ export function ChatPanel({
           {openThread && roomKind === "announce" ? (
             <div className="caption muted">Replying in this announcement thread</div>
           ) : null}
+          {replyTo ? (
+            <div className="quote-chip" data-testid="reply-quote">
+              <Icon name="reply" size={16} />
+              <span>
+                Replying to {replyTo.author_name}: {replyTo.body}
+              </span>
+              <button className="btn btn-ghost chat-tap" type="button" onClick={() => setReplyTo(null)}>
+                Cancel
+              </button>
+            </div>
+          ) : null}
           <div className="composer-row">
             {klipyOn ? (
               <button className={`chip ${picker === "gif" ? "chip-on" : ""}`} onClick={() => setPicker(picker === "gif" ? null : "gif")}>
@@ -561,6 +674,7 @@ export function ChatPanel({
               placeholder="Message lounge or paste a snippet link..."
               onChange={(e) => {
                 setBody(e.target.value);
+                writeDraft("chat", e.target.value, conversationId);
                 const now = Date.now();
                 if (now - lastTyping.current > 2000) {
                   lastTyping.current = now;
@@ -568,12 +682,26 @@ export function ChatPanel({
                 }
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter") void send({ body, kind: "text" });
+                if (e.key === "Enter") {
+                  void send({
+                    body,
+                    kind: "text",
+                    parentId: openThread && roomKind === "announce" ? openThread : undefined,
+                    replyToId: replyTo?.id,
+                  });
+                }
               }}
             />
             <button
               className="btn btn-primary btn-send"
-              onClick={() => void send({ body, kind: "text", parentId: openThread && roomKind === "announce" ? openThread : undefined })}
+              onClick={() =>
+                void send({
+                  body,
+                  kind: "text",
+                  parentId: openThread && roomKind === "announce" ? openThread : undefined,
+                  replyToId: replyTo?.id,
+                })
+              }
             >
               Send
             </button>
@@ -600,6 +728,47 @@ export function ChatPanel({
       {menuFor ? (
         <div className="modal-back" onClick={() => { setMenuFor(null); setConfirmDelete(null); }}>
           <div className="modal chat-menu" onClick={(event) => event.stopPropagation()} data-testid="message-menu">
+            <div className="row">
+              {["🔥", "🚀", "👍"].map((emoji) => (
+                <button
+                  key={emoji}
+                  className="chip reaction chat-tap"
+                  type="button"
+                  onClick={() =>
+                    void fetch("/api/reactions", {
+                      method: "POST",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify({ messageId: menuFor.id, emoji }),
+                    }).then(() => {
+                      setMenuFor(null);
+                      void load();
+                    })
+                  }
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+            <button
+              className="btn btn-secondary chat-tap"
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(menuFor.body);
+                setMenuFor(null);
+              }}
+            >
+              Copy
+            </button>
+            <button
+              className="btn btn-secondary chat-tap"
+              type="button"
+              onClick={() => {
+                setReplyTo(menuFor);
+                setMenuFor(null);
+              }}
+            >
+              Reply
+            </button>
             <button
               className="btn btn-secondary chat-tap"
               type="button"

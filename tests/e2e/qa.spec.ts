@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 async function signIn(page: Page, email = "vishnu.kumar@vgu.ac.in") {
   const res = await page.request.post("/api/auth", {
+    headers: { "x-forwarded-for": `203.0.113.${Math.floor(Math.random() * 200) + 1}` },
     data: { action: "verify", email, code: "482917" },
   });
   expect(res.ok()).toBeTruthy();

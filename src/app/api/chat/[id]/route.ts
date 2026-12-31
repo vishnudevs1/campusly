@@ -14,6 +14,7 @@ import { CircleAccess } from "@/lib/circle-access";
 import { MessageFilter } from "@/lib/message-filter";
 import { Slowmode } from "@/lib/slowmode";
 import { UserBlocks } from "@/lib/user-blocks";
+import { MessageReceipt } from "@/lib/message-receipt";
 import { getSessionUser, readSessionCookie, type CampusUser } from "@/lib/session";
 
 function publishedApp() {
@@ -57,11 +58,12 @@ async function loadChat(id: string, user: CampusUser | null, cursorAt: string | 
     created_at: string;
     parent_id: string | null;
     pinned_at: string | null;
+    reply_to_id: string | null;
   }>(
     actorOf(user),
     `select m.id, m.author_id, m.body, m.kind, m.media_url, m.upload_id, m.link_url, m.link_original,
             m.link_state, m.link_title, m.link_description, m.link_image, m.created_at,
-            m.parent_id, m.pinned_at,
+            m.parent_id, m.pinned_at, m.reply_to_id,
             u.name as author_name, u.initials as author_initials
      from messages m join users u on u.id = m.author_id
      where m.conversation_id = $1
@@ -100,9 +102,37 @@ async function loadChat(id: string, user: CampusUser | null, cursorAt: string | 
   const oldest = messages[messages.length - 1];
   const meta = await CircleAccess.conversationMeta(id);
   const canManage = await CircleAccess.canManage(user, meta?.circle_id);
+  const readers = user
+    ? await sqlAs<{ last_read_at: string }>(
+        actorOf(user),
+        `select max(last_read_at) as last_read_at from conversation_members
+         where conversation_id = $1 and user_id <> $2`,
+        [id, user.id],
+      )
+    : [];
+  const readAt = readers[0]?.last_read_at ?? null;
   const pinned = ordered.filter((message) => message.pinned_at);
+  const replyIds = ordered.map((message) => message.reply_to_id).filter((value): value is string => Boolean(value));
+  const quoted = replyIds.length
+    ? await sqlAs<{ id: string; body: string; author_name: string }>(
+        actorOf(user),
+        `select m.id, m.body, u.name as author_name
+         from messages m join users u on u.id = m.author_id
+         where m.id = any($1::text[]) and m.conversation_id = $2 and m.deleted_at is null and m.hidden = false`,
+        [replyIds, id],
+      )
+    : [];
+  const quoteMap = new Map(quoted.map((row) => [row.id, row]));
   const body = {
-    messages: ordered.map((message) => ({ ...message, reactions: reactionMap.get(message.id) ?? [] })),
+    messages: ordered.map((message) => ({
+      ...message,
+      reactions: reactionMap.get(message.id) ?? [],
+      receipt:
+        user && message.author_id === user.id
+          ? MessageReceipt.fromServer({ persisted: true, readAt, createdAt: message.created_at })
+          : null,
+      quote: message.reply_to_id ? quoteMap.get(message.reply_to_id) ?? null : null,
+    })),
     pinned: pinned.map((message) => ({ ...message, reactions: reactionMap.get(message.id) ?? [] })),
     typing: typing.map((t) => t.name),
     next: messages.length === limit && oldest ? encodeCursor(cursorStamp(oldest.created_at), oldest.id) : null,
@@ -156,6 +186,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     mediaUrl?: string;
     uploadId?: string;
     parentId?: string;
+    replyToId?: string;
   };
   const kind = payload.kind || "text";
   const body = (payload.body ?? "").trim();
@@ -184,6 +215,16 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return NextResponse.json({ error: "Thread not found" }, { status: 404 });
     }
   }
+  if (payload.replyToId) {
+    const quotedMessage = await sqlAs<{ id: string }>(
+      actor,
+      "select id from messages where id = $1 and conversation_id = $2 and deleted_at is null and hidden = false",
+      [payload.replyToId, id],
+    );
+    if (!quotedMessage[0]) {
+      return NextResponse.json({ error: "Quoted message not found" }, { status: 404 });
+    }
+  }
   let mediaUrl = payload.mediaUrl ?? null;
   if (payload.uploadId) {
     const owned = await sqlAs(
@@ -204,8 +245,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     actor,
     `insert into messages (
       id, conversation_id, author_id, body, kind, media_url, upload_id,
-      link_url, link_original, link_state, college_id, parent_id
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      link_url, link_original, link_state, college_id, parent_id, reply_to_id
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
     [
       messageId,
       id,
@@ -219,6 +260,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       urls[0] ? "checking" : null,
       college,
       payload.parentId ?? null,
+      payload.replyToId ?? null,
     ],
   );
   await sqlAs(
