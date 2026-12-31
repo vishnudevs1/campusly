@@ -14,6 +14,7 @@ import {
   MoreHorizontal,
   Newspaper,
   NotebookPen,
+  Pencil,
   Plus,
   Search,
   Settings,
@@ -47,6 +48,7 @@ export type IconName =
   | "close"
   | "more"
   | "menu"
+  | "edit"
   | "chevron"
   | "check"
   | "deadline";
@@ -84,6 +86,7 @@ const LINE: Record<IconName, LucideIcon> = {
   close: X,
   more: MoreHorizontal,
   menu: Menu,
+  edit: Pencil,
   chevron: ChevronRight,
   check: Check,
   deadline: Calendar,

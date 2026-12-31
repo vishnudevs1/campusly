@@ -51,7 +51,7 @@ export function EventsBoard({
       {[...groups.entries()].map(([day, list]) => {
         const heading = formatDayHeading(list[0]!.starts_at);
         return (
-          <section key={day} style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 16 }}>
+          <section key={day} className="event-group">
             <div>
               <strong>{heading.label}</strong>
               <div className="caption muted">{heading.sub}</div>

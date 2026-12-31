@@ -4,12 +4,16 @@ import { sql } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+type SearchTab = "all" | "notes" | "snippets" | "events";
+
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; tab?: string }>;
 }) {
-  const { q = "DSA Sem 4" } = await searchParams;
+  const { q: rawQ = "", tab: rawTab } = await searchParams;
+  const q = rawQ.trim();
+  const tab: SearchTab = rawTab === "notes" || rawTab === "snippets" || rawTab === "events" ? rawTab : "all";
   const query = `%${q}%`;
   const notes = await sql<{ id: string; title: string; kind: string; pages: number; saves: number; author: string }>(
     `select n.id, n.title, n.kind, n.pages, n.saves, u.name as author from notes n join users u on u.id = n.author_id
@@ -26,6 +30,15 @@ export default async function SearchPage({
     [query],
   );
   const total = notes.length + snippets.length + events.length;
+  const shownTotal =
+    tab === "notes" ? notes.length : tab === "snippets" ? snippets.length : tab === "events" ? events.length : total;
+  const tabHref = (value: SearchTab) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (value !== "all") params.set("tab", value);
+    const search = params.toString();
+    return `/search${search ? `?${search}` : ""}`;
+  };
   return (
     <div className="page" style={{ maxWidth: 800 }}>
       <PageHeader
@@ -35,17 +48,39 @@ export default async function SearchPage({
         title="Search"
         tabs={
           <>
-            <span className="on">All ({total})</span>
-            <span>Notes ({notes.length})</span>
-            <span>Snippets ({snippets.length})</span>
-            <span>Events ({events.length})</span>
+            <Link href={tabHref("all")} className={tab === "all" ? "on" : ""}>
+              All ({total})
+            </Link>
+            <Link href={tabHref("notes")} className={tab === "notes" ? "on" : ""}>
+              Notes ({notes.length})
+            </Link>
+            <Link href={tabHref("snippets")} className={tab === "snippets" ? "on" : ""}>
+              Snippets ({snippets.length})
+            </Link>
+            <Link href={tabHref("events")} className={tab === "events" ? "on" : ""}>
+              Events ({events.length})
+            </Link>
           </>
         }
       />
       <form className="card space">
-        <input className="field" name="q" defaultValue={q} aria-label="Search campus" />
-        <span className="caption muted">{total} results · ×</span>
+        <input className="field" name="q" defaultValue={q} placeholder="Search notes, code, events" aria-label="Search campus" />
+        {tab !== "all" ? <input type="hidden" name="tab" value={tab} /> : null}
+        <button className="btn btn-primary" type="submit">
+          Search
+        </button>
       </form>
+      <div className="space">
+        <span className="caption muted">
+          {shownTotal} {shownTotal === 1 ? "result" : "results"}
+          {q ? ` for “${q}”` : ""}
+        </span>
+        {q ? (
+          <Link className="caption" href={`/search${tab !== "all" ? `?tab=${tab}` : ""}`}>
+            Clear
+          </Link>
+        ) : null}
+      </div>
       <div className="row">
         <span className="caption muted">TRENDING:</span>
         {["OS PYQ 2026", "Solidity x402", "VGU Hackathon", "Flipkart GRID"].map((t) => (
@@ -54,7 +89,7 @@ export default async function SearchPage({
           </Link>
         ))}
       </div>
-      {notes.map((note) => (
+      {tab === "all" || tab === "notes" ? notes.map((note) => (
         <Link key={note.id} href={`/notes/${note.id}`} className="card space">
           <div>
             <div className="caption" style={{ color: "var(--lilac-ink)" }}>
@@ -67,8 +102,8 @@ export default async function SearchPage({
           </div>
           <span>Open →</span>
         </Link>
-      ))}
-      {snippets.map((snippet) => (
+      )) : null}
+      {tab === "all" || tab === "snippets" ? snippets.map((snippet) => (
         <Link key={snippet.id} href={`/snippets/${snippet.id}`} className="card space">
           <div>
             <div className="caption" style={{ color: "var(--lime-ink)" }}>
@@ -81,8 +116,8 @@ export default async function SearchPage({
           </div>
           <span>Copy →</span>
         </Link>
-      ))}
-      {events.map((event) => (
+      )) : null}
+      {tab === "all" || tab === "events" ? events.map((event) => (
         <div key={event.id} className="card space">
           <div>
             <div className="caption" style={{ color: "var(--coral)" }}>
@@ -97,9 +132,9 @@ export default async function SearchPage({
             RSVP
           </Link>
         </div>
-      ))}
-      {total === 0 ? (
-        <div className="empty">
+      )) : null}
+      {shownTotal === 0 ? (
+        <div className="empty card">
           <strong>No matches</strong>
           <p>Try a unit name, snippet, or campus event.</p>
         </div>

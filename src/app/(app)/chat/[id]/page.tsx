@@ -77,6 +77,7 @@ export default async function ChatRoomPage({ params }: { params: Promise<{ id: s
               : "Item thread"
         }
         canPost={Boolean(user)}
+        currentUserId={user?.id}
       />
     </div>
   );
