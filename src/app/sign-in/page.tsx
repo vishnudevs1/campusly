@@ -35,10 +35,6 @@ export default function SignInPage() {
 
   async function send() {
     setError("");
-    if (!isAllowedEmail(email)) {
-      setError(ALLOWED_EMAIL_ERROR);
-      return;
-    }
     const res = await fetch("/api/auth", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -57,10 +53,6 @@ export default function SignInPage() {
   }
 
   async function verify() {
-    if (!isAllowedEmail(email)) {
-      setError(ALLOWED_EMAIL_ERROR);
-      return;
-    }
     const res = await fetch("/api/auth", {
       method: "POST",
       headers: { "content-type": "application/json" },
