@@ -72,6 +72,14 @@ export async function conversationPreviews(userId: string, kind: "lounge" | "dm"
          and created_at > coalesce(m.last_read_at, 'epoch'::timestamptz)
      ) unread on true
      where c.kind = 'lounge'
+       and (
+         c.circle_id is null
+         or exists (select 1 from circles ci where ci.id = c.circle_id and ci.visibility = 'public')
+         or exists (
+           select 1 from circle_members cm
+           where cm.circle_id = c.circle_id and cm.user_id = $1
+         )
+       )
      order by last.created_at desc nulls last, c.title`,
     [userId],
   );
