@@ -50,8 +50,17 @@ export function isFacultyEmail(email: string) {
   return facultyEmailDomains().includes(emailDomain(email));
 }
 
+export function adminEmailAddresses() {
+  return (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 export function isAllowedEmail(email: string, domains: readonly string[] = allowedEmailDomains()): boolean {
-  const domain = emailDomain(email);
+  const value = email.trim().toLowerCase();
+  if (adminEmailAddresses().includes(value)) return true;
+  const domain = emailDomain(value);
   return domains.some((allowed) => domain === allowed.toLowerCase()) || facultyEmailDomains().includes(domain);
 }
 
