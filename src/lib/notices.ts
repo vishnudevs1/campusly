@@ -199,8 +199,8 @@ export async function publishNotice(
   const newsId = `news-${crypto.randomUUID()}`;
   await sqlAs(
     { id: "system", role: "admin" },
-    `insert into news (id, author_id, title, summary, url, source, category, college_id, official_notice, notice_origin, notice_id, file_id)
-     values ($1,$2,$3,$4,$5,$6,$7,'col-vgu',$8,$9,$10,$11)`,
+    `insert into news (id, author_id, title, summary, url, source, category, college_id, official_notice, notice_origin, notice_id, file_id, approval_status)
+     values ($1,$2,$3,$4,$5,$6,$7,'col-vgu',$8,$9,$10,$11,'approved')`,
     [
       newsId,
       actor.id,

@@ -24,8 +24,8 @@ export async function ensureVguEvents(query: Query) {
     await query(
       `insert into events (
          id, author_id, title, description, starts_at, ends_at, place, campus, category, going,
-         official, college_id, source_url, host, multi_day
-       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,0,$10,'col-vgu',$11,$12,$13)
+         official, college_id, source_url, host, multi_day, approval_status
+       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,0,$10,'col-vgu',$11,$12,$13,'approved')
        on conflict (id) do update set
          title = excluded.title,
          description = excluded.description,
@@ -37,7 +37,8 @@ export async function ensureVguEvents(query: Query) {
          official = excluded.official,
          source_url = excluded.source_url,
          host = excluded.host,
-         multi_day = excluded.multi_day`,
+         multi_day = excluded.multi_day,
+         approval_status = 'approved'`,
       [
         event.id,
         event.authorId,
