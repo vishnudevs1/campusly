@@ -97,7 +97,7 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
             <Icon name="events" size={20} tone="events" />
             Events
           </Link>
-          <button className="plus frosted" aria-label="Create" onClick={() => setHub(true)}>
+          <button className="plus" aria-label="Create" onClick={() => setHub(true)}>
             <Icon name="plus" size={20} />
           </button>
           <Link href="/chat" className={chatActive ? "on" : ""}>
