@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ListMemory, OptimisticAction, ToastBus } from "@/lib/optimistic";
+import { ChatSendRecovery, ListMemory, OptimisticAction, ToastBus } from "@/lib/optimistic";
 
 describe("optimistic actions", () => {
   it("rolls back and toasts when the request fails", async () => {
@@ -36,6 +36,20 @@ describe("optimistic actions", () => {
     });
     expect(result.ok).toBe(true);
     expect(value).toBe(1);
+  });
+});
+
+describe("chat send recovery", () => {
+  it("restores a failed composer send when the box is still empty", () => {
+    expect(
+      ChatSendRecovery.afterFailure({ composer: "", previousBody: "hello", fromComposer: true }),
+    ).toEqual({ composer: "hello", keepFailedBubble: false });
+  });
+
+  it("keeps a failed message retryable when a newer draft is in the composer", () => {
+    expect(
+      ChatSendRecovery.afterFailure({ composer: "next draft", previousBody: "hello", fromComposer: true }),
+    ).toEqual({ composer: "next draft", keepFailedBubble: true });
   });
 });
 

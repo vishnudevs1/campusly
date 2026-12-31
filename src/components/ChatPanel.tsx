@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { OptimisticAction } from "@/lib/optimistic";
+import { ChatSendRecovery, OptimisticAction } from "@/lib/optimistic";
 
 type Message = {
   id: string;
@@ -21,6 +21,8 @@ type Message = {
   created_at: string;
   reactions: Array<{ emoji: string; count: number; mine?: boolean }>;
   edited_at?: string | null;
+  failed?: boolean;
+  pendingPayload?: Record<string, unknown>;
 };
 
 type KlipyItem = { id: string; title: string; previewUrl: string; url: string };
@@ -66,6 +68,7 @@ export function ChatPanel({
   const [confirmUrl, setConfirmUrl] = useState<string | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const lastTyping = useRef(0);
+  const bodyRef = useRef("");
   const fileRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -77,7 +80,10 @@ export function ChatPanel({
       return;
     }
     const data = (await res.json()) as { messages: Message[]; typing: string[]; next: string | null };
-    setMessages(data.messages);
+    setMessages((prev) => {
+      const failed = prev.filter((message) => message.failed);
+      return failed.length ? [...data.messages, ...failed] : data.messages;
+    });
     setTyping(data.typing);
     setCursor(data.next);
     setReady(true);
@@ -136,7 +142,7 @@ export function ChatPanel({
     return () => clearTimeout(t);
   }, [picker, query, klipyOn]);
 
-  async function send(payload: Record<string, unknown>) {
+  async function send(payload: Record<string, unknown>, options?: { keepComposer?: boolean }) {
     const optimistic: Message = {
       id: `tmp-${Date.now()}`,
       author_id: "me",
@@ -155,15 +161,33 @@ export function ChatPanel({
       created_at: new Date().toISOString(),
       reactions: [],
     };
-    const previousBody = body;
+    const previousBody = bodyRef.current;
+    const fromComposer = !options?.keepComposer && String(payload.kind ?? "text") === "text";
     setMessages((prev) => [...prev, optimistic]);
-    setBody("");
+    if (!options?.keepComposer) {
+      setBody("");
+      bodyRef.current = "";
+    }
     setPicker(null);
     const result = await OptimisticAction.run({
       apply: () => undefined,
       rollback: () => {
-        setMessages((prev) => prev.filter((message) => message.id !== optimistic.id));
-        setBody((current) => (current.trim() === "" ? previousBody : current));
+        const recovery = ChatSendRecovery.afterFailure({
+          composer: bodyRef.current,
+          previousBody,
+          fromComposer,
+        });
+        if (!recovery.keepFailedBubble) {
+          setMessages((prev) => prev.filter((message) => message.id !== optimistic.id));
+          setBody(recovery.composer);
+          bodyRef.current = recovery.composer;
+          return;
+        }
+        setMessages((prev) =>
+          prev.map((message) =>
+            message.id === optimistic.id ? { ...message, failed: true, pendingPayload: payload } : message,
+          ),
+        );
       },
       request: () =>
         fetch(`/api/chat/${conversationId}`, {
@@ -271,6 +295,22 @@ export function ChatPanel({
             ) : (
               <>
                 {message.body ? <div className="bubble" style={{ marginTop: 8 }}>{message.body}</div> : null}
+                {message.failed ? (
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <span className="caption">Not sent</span>
+                    <button
+                      className="btn btn-ghost"
+                      onClick={() => {
+                        const payload = message.pendingPayload;
+                        if (!payload) return;
+                        setMessages((prev) => prev.filter((item) => item.id !== message.id));
+                        void send(payload, { keepComposer: true });
+                      }}
+                    >
+                      Retry
+                    </button>
+                  </div>
+                ) : null}
                 {message.media_url ? (
                   <div style={{ marginTop: 8 }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -526,6 +566,7 @@ export function ChatPanel({
               value={body}
               placeholder="Message lounge or paste a snippet link..."
               onChange={(e) => {
+                bodyRef.current = e.target.value;
                 setBody(e.target.value);
                 const now = Date.now();
                 if (now - lastTyping.current > 2000) {
