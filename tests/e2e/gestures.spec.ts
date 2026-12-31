@@ -24,51 +24,82 @@ test("drafts, receipts, swipe reply, and long-press menu", async ({ page }) => {
   await page.reload();
   await expect(page.getByPlaceholder(/Message lounge/i)).toHaveValue(stamp);
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText(stamp).first()).toBeVisible();
-  await expect(page.getByTestId("message-receipt").last()).toBeVisible();
-  await expect(page.getByTestId("message-receipt").last()).not.toHaveAttribute("aria-label", "In flight");
-
   const bubble = page.getByTestId("chat-message").filter({ hasText: stamp }).first();
   await expect(bubble).toBeVisible();
-  await bubble.scrollIntoViewIfNeeded();
-  await bubble.evaluate((el) => {
-    const rect = el.getBoundingClientRect();
-    const startX = rect.left + 24;
-    const startY = rect.top + 16;
-    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: startX, clientY: startY, pointerId: 1 }));
-    el.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: startX + 80, clientY: startY, pointerId: 1 }));
-    el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: startX + 120, clientY: startY, pointerId: 1 }));
-  });
-  await expect(page.getByTestId("reply-quote")).toBeVisible();
+  await expect(bubble.getByTestId("message-receipt")).toBeVisible();
+  await expect(bubble.getByTestId("message-receipt")).not.toHaveAttribute("aria-label", "In flight");
+
+  await expect(async () => {
+    await bubble.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const startX = rect.left + 24;
+      const startY = rect.top + 16;
+      el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: startX, clientY: startY, pointerId: 1 }));
+      el.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: startX + 80, clientY: startY, pointerId: 1 }));
+      el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: startX + 120, clientY: startY, pointerId: 1 }));
+    });
+    await expect(page.getByTestId("reply-quote")).toBeVisible();
+  }).toPass();
   await page.getByPlaceholder(/Message lounge/i).fill(`reply ${stamp}`);
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText(`reply ${stamp}`).first()).toBeVisible();
 
-  await bubble.evaluate((el) => {
+  await expect(async () => {
+    await bubble.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      el.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          clientX: rect.left + 24,
+          clientY: rect.top + 16,
+          pointerId: 2,
+        }),
+      );
+    });
+    await page.waitForTimeout(550);
+    await bubble.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      el.dispatchEvent(
+        new PointerEvent("pointerup", {
+          bubbles: true,
+          clientX: rect.left + 24,
+          clientY: rect.top + 16,
+          pointerId: 2,
+        }),
+      );
+    });
+    await expect(page.getByTestId("message-menu")).toBeVisible();
+  }).toPass();
+  await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reply" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Report" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  const other = page.getByTestId("chat-message").filter({ hasText: "Builders night" }).first();
+  await expect(other).toBeVisible();
+  await other.evaluate((el) => {
     const rect = el.getBoundingClientRect();
     el.dispatchEvent(
       new PointerEvent("pointerdown", {
         bubbles: true,
         clientX: rect.left + 24,
         clientY: rect.top + 16,
-        pointerId: 2,
+        pointerId: 3,
       }),
     );
   });
   await page.waitForTimeout(550);
-  await bubble.evaluate((el) => {
+  await other.evaluate((el) => {
     const rect = el.getBoundingClientRect();
     el.dispatchEvent(
       new PointerEvent("pointerup", {
         bubbles: true,
         clientX: rect.left + 24,
         clientY: rect.top + 16,
-        pointerId: 2,
+        pointerId: 3,
       }),
     );
   });
   await expect(page.getByTestId("message-menu")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Reply" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Report" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Block" })).toBeVisible();
 });
