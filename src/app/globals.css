@@ -549,3 +549,65 @@ html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"]
 .page-settings .settings-account { border-color: #C4DFF8; }
 .page-settings .settings-appearance { border-color: var(--lilac); }
 .page-settings .settings-privacy { border-color: var(--sun); }
+
+.startups-public { min-height: 100%; }
+.startups-public-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px 20px; border-bottom: var(--border-width) solid var(--color-border);
+}
+.page-startups .card { background: var(--color-background); }
+.page-startups input[type="file"].field { height: auto; min-height: var(--size-control-md); padding: 8px 12px; }
+.startup-hero-head, .startup-title { display: flex; align-items: center; gap: 8px; }
+.startup-hero-head { justify-content: space-between; align-items: flex-start; }
+.startup-search { display: flex; gap: 8px; align-items: center; }
+.startup-search .field { flex: 1; }
+.startup-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.startup-card { display: flex; flex-direction: column; gap: 12px; }
+.startup-card-main { display: flex; gap: 12px; align-items: flex-start; }
+.startup-card-copy { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.startup-card-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.startup-logo { width: 56px; height: 56px; border-radius: 16px; object-fit: cover; background: var(--color-identity-startups-soft); flex-shrink: 0; }
+.startup-logo-fallback {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--color-identity-startups); color: white; font-weight: 600; font-size: 16px;
+}
+.startup-featured, .startup-spotlight, .startup-banner {
+  border-color: var(--color-identity-startups);
+  background: var(--color-identity-startups-soft);
+}
+.startup-kicker { color: var(--color-identity-startups-ink); font-weight: 600; letter-spacing: 0.04em; }
+.startup-hiring-chip, .chip-on.startup-hiring-chip {
+  background: var(--color-identity-startups-soft);
+  color: var(--color-identity-startups-ink);
+  border-color: var(--color-identity-startups);
+}
+.startup-meta { gap: 8px; }
+.startup-banner { display: flex; flex-direction: column; gap: 16px; padding: 16px; border: 1px solid var(--color-identity-startups); border-radius: var(--radius-card); }
+.startup-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; }
+.startup-detail-main, .startup-detail-side { display: flex; flex-direction: column; gap: 16px; }
+.startup-roles { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.startup-updates { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; border-left: 2px solid var(--color-identity-startups); padding-left: 12px; }
+.startup-empty { text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; padding: 32px 16px; }
+.startup-empty-icon { width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center; background: var(--color-identity-startups-soft); }
+.startup-verify-note { background: var(--color-identity-startups-soft); color: var(--color-identity-startups-ink); }
+.startup-submit { display: flex; flex-direction: column; gap: 16px; }
+.startup-admin-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; }
+.startup-admin-item { width: 100%; text-align: left; margin-bottom: 8px; }
+.startup-admin-item.on { border-color: var(--color-identity-startups); background: var(--color-identity-startups-soft); }
+.startup-more-item { display: flex; gap: 12px; align-items: center; }
+.startup-more-link { display: block; padding: 12px 4px; }
+.startup-nav-on { color: var(--color-identity-startups-ink); }
+.startup-skel { background: var(--color-surface-subtle); border-radius: var(--radius-card); }
+.startup-skel-title { height: 48px; width: 60%; }
+.startup-skel-search { height: 44px; }
+.startup-skel-hero { height: 180px; }
+.startup-skel-card { height: 118px; }
+.tag-startup { background: var(--color-identity-startups-soft); color: var(--color-identity-startups-ink); }
+@media (min-width: 800px) {
+  .startup-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 980px) {
+  .startup-detail-grid, .startup-admin-grid { grid-template-columns: 1fr; }
+  .page-startups { padding-bottom: 128px; }
+  .startup-empty .btn, .startup-submit .btn { scroll-margin-bottom: 112px; }
+}
