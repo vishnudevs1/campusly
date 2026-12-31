@@ -33,6 +33,25 @@ function loadPublicHtml() {
   }
 }
 
+function isPrivateStartupPath(url) {
+  const pathname = (url || "/").split("?")[0];
+  if (pathname === "/startups/opengraph-image" || /^\/startups\/[^/]+\/opengraph-image$/.test(pathname)) return false;
+  return (
+    pathname === "/startups" ||
+    pathname.startsWith("/startups/") ||
+    pathname.startsWith("/api/startups") ||
+    pathname === "/admin/startups"
+  );
+}
+
+function markPrivateStartupResponse(req, res) {
+  if (!isPrivateStartupPath(req.url)) return;
+  res.setHeader("cache-control", "private, no-store");
+  const vary = res.getHeader("vary");
+  const varyText = Array.isArray(vary) ? vary.join(", ") : String(vary || "");
+  if (!/cookie/i.test(varyText)) res.setHeader("vary", varyText ? `${varyText}, Cookie` : "Cookie");
+}
+
 function publicDocument(req) {
   if (req.method !== "GET" && req.method !== "HEAD") return null;
   if (req.headers.rsc || req.headers["next-router-prefetch"]) return null;
@@ -103,6 +122,11 @@ const server = createServer((req, res) => {
     }
   }
 
+  const writeHead = res.writeHead.bind(res);
+  res.writeHead = (...args) => {
+    markPrivateStartupResponse(req, res);
+    return writeHead(...args);
+  };
   void handle(req, res);
 });
 

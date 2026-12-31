@@ -21,6 +21,9 @@ export default async function AdminPage() {
           <p>
             <Link href="/admin/pilot">Pilot invites and January analytics</Link>
           </p>
+          <p>
+            <Link href="/admin/startups">Startups review queue</Link>
+          </p>
           <AdminDashboard mainAdmin={isMainAdmin(user)} />
         </>
       ) : null}

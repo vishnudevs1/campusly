@@ -1537,6 +1537,7 @@ html.low-power *, html.low-power *::before, html.low-power *::after {
 /* Design system v6 — Lost & Found identity and planner type colours. Additive. */
 :root, [data-theme="light"], [data-mode="light"] {
   --color-identity-lost-found: #0FA98B; --color-identity-lost-found-soft: #DDF3EF; --color-identity-lost-found-ink: #096251;
+  --color-identity-startups: #D97706; --color-identity-startups-soft: #FEF3C7; --color-identity-startups-ink: #92400E;
   --color-planner-study: #6843D6; --color-planner-study-soft: #EFE9FF;
   --color-planner-call: #1B63C6; --color-planner-call-soft: #E2EDFC;
   --color-planner-event: #C9432D; --color-planner-event-soft: #FFDEDA;
@@ -1548,6 +1549,7 @@ html.low-power *, html.low-power *::before, html.low-power *::after {
 }
 [data-theme="dark"], [data-mode="dark"], .dark {
   --color-identity-lost-found: #5EEAD4; --color-identity-lost-found-soft: #1E3A35; --color-identity-lost-found-ink: #86EFDF;
+  --color-identity-startups: #FBBF24; --color-identity-startups-soft: #3B2809; --color-identity-startups-ink: #FDE68A;
   --color-planner-study: #B69CFF; --color-planner-study-soft: #332D42;
   --color-planner-call: #7CB8FF; --color-planner-call-soft: #24303D;
   --color-planner-event: #FF8A70; --color-planner-event-soft: #43221D;
@@ -1560,6 +1562,7 @@ html.low-power *, html.low-power *::before, html.low-power *::after {
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-mode="light"]) {
     --color-identity-lost-found: #5EEAD4; --color-identity-lost-found-soft: #1E3A35; --color-identity-lost-found-ink: #86EFDF;
+  --color-identity-startups: #FBBF24; --color-identity-startups-soft: #3B2809; --color-identity-startups-ink: #FDE68A;
     --color-planner-study: #B69CFF; --color-planner-study-soft: #332D42;
     --color-planner-call: #7CB8FF; --color-planner-call-soft: #24303D;
     --color-planner-event: #FF8A70; --color-planner-event-soft: #43221D;
