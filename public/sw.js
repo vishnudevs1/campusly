@@ -1,5 +1,5 @@
-const SHELL = "campusly-shell-v2";
-const PAGES = "campusly-pages-v2";
+const SHELL = "campusly-shell-v3";
+const PAGES = "campusly-pages-v3";
 const SHELL_URLS = ["/", "/home", "/notes", "/events", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -61,7 +61,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-store" })
         .then((response) => {
           const copy = response.clone();
           caches.open(PAGES).then((cache) => cache.put(request, copy)).catch(() => undefined);
@@ -71,8 +71,9 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
+  const isDocument = request.mode === "navigate" || request.destination === "document";
   event.respondWith(
-    fetch(request)
+    fetch(request, isDocument ? { cache: "no-store" } : undefined)
       .then((response) => {
         const copy = response.clone();
         caches.open(PAGES).then((cache) => cache.put(request, copy)).catch(() => undefined);

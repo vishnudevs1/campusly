@@ -13,13 +13,44 @@ export function PwaBoot({ showInstall = true }: { showInstall?: boolean }) {
   });
 
   useEffect(() => {
-    const register = () => {
-      if ("serviceWorker" in navigator) {
-        void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-      }
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setPrompt(event as PromptEvent);
     };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    if (!("serviceWorker" in navigator)) {
+      return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+    }
+
     let idleId = 0;
     let delayId = 0;
+    let intervalId = 0;
+    let registration: ServiceWorkerRegistration | null = null;
+    let refreshing = false;
+
+    const onControllerChange = () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+
+    const checkForUpdate = () => {
+      if (registration && document.visibilityState === "visible") {
+        void registration.update().catch(() => undefined);
+      }
+    };
+    const register = () => {
+      void navigator.serviceWorker
+        .register("/sw.js", { updateViaCache: "none" })
+        .then((registered) => {
+          registration = registered;
+          checkForUpdate();
+          intervalId = window.setInterval(checkForUpdate, 60_000);
+          document.addEventListener("visibilitychange", checkForUpdate);
+        })
+        .catch(() => undefined);
+    };
     const arm = () => {
       delayId = window.setTimeout(() => {
         const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1));
@@ -28,15 +59,14 @@ export function PwaBoot({ showInstall = true }: { showInstall?: boolean }) {
     };
     if (document.readyState === "complete") arm();
     else window.addEventListener("load", arm, { once: true });
-    const onPrompt = (event: Event) => {
-      event.preventDefault();
-      setPrompt(event as PromptEvent);
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
+
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("load", arm);
+      document.removeEventListener("visibilitychange", checkForUpdate);
+      navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
       window.clearTimeout(delayId);
+      window.clearInterval(intervalId);
       if (window.cancelIdleCallback) window.cancelIdleCallback(idleId as number);
       else window.clearTimeout(idleId as number);
     };
