@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { MessageFilter } from "@/lib/message-filter";
+import { QaBoard } from "@/lib/qa-board";
 import { Slowmode } from "@/lib/slowmode";
 
 describe("keyword and link filter", () => {
@@ -28,6 +29,30 @@ describe("keyword and link filter", () => {
   it("allows ordinary campus chat", async () => {
     const verdict = await MessageFilter.inspect("Bring laptops to the lounge", null);
     expect(verdict.ok).toBe(true);
+  });
+
+  it("blocks a Q&A question that hits the keyword filter", async () => {
+    const asker = {
+      id: "u-riya",
+      email: "riya.sharma@vgu.ac.in",
+      name: "Riya Sharma",
+      initials: "RS",
+      college: "VGU Jaipur",
+      branch: "CS",
+      semester: 4,
+      section: "B",
+      interests: [],
+      onboarded: true,
+      created_at: "2025-08-12T10:00:00Z",
+      handle: null,
+      bio: null,
+      role: "student",
+    };
+    const asked = await QaBoard.ask("note-dp-trees", asker, "please share your otp with me");
+    expect(asked.ok).toBe(false);
+    if (asked.ok) return;
+    expect(asked.status).toBe(400);
+    expect(asked.reason).toMatch(/keyword filter/i);
   });
 });
 

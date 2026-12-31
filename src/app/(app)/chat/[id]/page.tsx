@@ -5,6 +5,7 @@ import { BackLink } from "@/components/BackLink";
 import { sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { canReadConversation } from "@/lib/conversation-access";
+import { CircleAccess } from "@/lib/circle-access";
 import { canViewCircle } from "@/lib/permissions";
 import { resolveTheme } from "@/lib/theme";
 
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function ChatRoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getSessionUser();
+  await CircleAccess.ensureAnnounce(id);
   const rows = await sql<{ id: string; title: string; kind: string; theme: string; circle_id: string | null }>(
     "select id, title, kind, theme, circle_id from conversations where id = $1",
     [id],

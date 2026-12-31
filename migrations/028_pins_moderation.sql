@@ -1,6 +1,5 @@
 alter table messages add column if not exists pinned_at timestamptz;
 alter table messages add column if not exists pinned_by text;
-alter table messages add column if not exists reply_to_id text;
 alter table circles add column if not exists slowmode_seconds int not null default 0;
 
 create table if not exists keyword_filters (

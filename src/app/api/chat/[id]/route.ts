@@ -57,12 +57,11 @@ async function loadChat(id: string, user: CampusUser | null, cursorAt: string | 
     created_at: string;
     parent_id: string | null;
     pinned_at: string | null;
-    reply_to_id: string | null;
   }>(
     actorOf(user),
     `select m.id, m.author_id, m.body, m.kind, m.media_url, m.upload_id, m.link_url, m.link_original,
             m.link_state, m.link_title, m.link_description, m.link_image, m.created_at,
-            m.parent_id, m.pinned_at, m.reply_to_id,
+            m.parent_id, m.pinned_at,
             u.name as author_name, u.initials as author_initials
      from messages m join users u on u.id = m.author_id
      where m.conversation_id = $1

@@ -1,6 +1,7 @@
 import { canViewNote, loadNoteGate } from "./audience";
 import { collegeIdOf } from "./college";
 import { sqlAs } from "./db";
+import { MessageFilter } from "./message-filter";
 import { QaDuplicates, type DuplicateHit } from "./qa-duplicates";
 import type { CampusUser } from "./session";
 
@@ -150,6 +151,8 @@ export class QaBoard {
     if (!conversationId) return { ok: false as const, status: 404 };
     const text = body.trim();
     if (!text) return { ok: false as const, status: 400 };
+    const filtered = await MessageFilter.inspect(text, null);
+    if (!filtered.ok) return { ok: false as const, status: 400, reason: filtered.reason };
     const similar = await QaBoard.similar(noteId, text, user);
     const id = crypto.randomUUID();
     const college = collegeIdOf(user as { college_id?: string });
@@ -176,6 +179,8 @@ export class QaBoard {
     }
     const text = body.trim();
     if (!text) return { ok: false as const, status: 400 };
+    const filtered = await MessageFilter.inspect(text, null);
+    if (!filtered.ok) return { ok: false as const, status: 400, reason: filtered.reason };
     const id = crypto.randomUUID();
     const college = collegeIdOf(user as { college_id?: string });
     await sqlAs(

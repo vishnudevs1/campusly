@@ -51,7 +51,12 @@ export async function POST(request: Request) {
   if (payload.action === "ask") {
     if (!payload.noteId) return NextResponse.json({ error: "noteId required" }, { status: 400 });
     const result = await QaBoard.ask(payload.noteId, user, payload.body ?? "", payload.duplicateOf);
-    if (!result.ok) return NextResponse.json({ error: result.status === 403 ? "Forbidden" : "Could not post" }, { status: result.status });
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: result.status === 403 ? "Forbidden" : "reason" in result ? result.reason : "Could not post" },
+        { status: result.status },
+      );
+    }
     cacheInvalidate(`chat:${result.conversationId}:`);
     publish(result.conversationId, { type: "qa", id: result.id });
     return NextResponse.json(result);
@@ -62,7 +67,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "noteId and parentId required" }, { status: 400 });
     }
     const result = await QaBoard.answer(payload.noteId, user, payload.parentId, payload.body ?? "");
-    if (!result.ok) return NextResponse.json({ error: result.status === 403 ? "Forbidden" : "Could not post" }, { status: result.status });
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: result.status === 403 ? "Forbidden" : "reason" in result ? result.reason : "Could not post" },
+        { status: result.status },
+      );
+    }
     cacheInvalidate(`chat:${result.conversationId}:`);
     publish(result.conversationId, { type: "qa", id: result.id });
     return NextResponse.json(result);
