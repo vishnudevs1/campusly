@@ -6,6 +6,7 @@ const LIMITS: Record<string, number> = {
   "/api/notes": 9_000_000,
   "/api/uploads": 9_000_000,
   "/api/lost-found": 9_000_000,
+  "/api/startups": 3_000_000,
   "/api/auth": 4_000,
   "/api/admin": 40_000_000,
 };
@@ -16,6 +17,11 @@ export function middleware(request: NextRequest) {
     const response = NextResponse.next();
     if (path.startsWith("/share") || path.startsWith("/e/")) {
       response.headers.set("cache-control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    } else if (path === "/startups/opengraph-image" || /^\/startups\/[^/]+\/opengraph-image$/.test(path)) {
+      response.headers.set("cache-control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    } else if (path === "/startups" || path.startsWith("/startups/") || path.startsWith("/api/startups")) {
+      response.headers.set("cache-control", "private, no-store");
+      response.headers.set("vary", "Cookie");
     }
     return response;
   }
@@ -29,4 +35,4 @@ export function middleware(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/api/:path*", "/share/:path*", "/e/:path*"] };
+export const config = { matcher: ["/api/:path*", "/share/:path*", "/e/:path*", "/startups", "/startups/:path*"] };

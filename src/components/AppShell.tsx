@@ -15,13 +15,14 @@ const NAV: Array<{
   icon: IconName;
   tone: IconTone;
   dot?: string;
-  badge?: "chat" | "activity";
+  badge?: "chat" | "activity" | "NEW";
 }> = [
   { href: "/home", label: "Home", icon: "home", tone: "plain" },
   { href: "/notes", label: "Notes & PYQs", icon: "notes", tone: "notes", dot: "dot-notes" },
   { href: "/snippets", label: "Snippets", icon: "code", tone: "code", dot: "dot-code" },
   { href: "/news", label: "News", icon: "news", tone: "news", dot: "dot-news" },
   { href: "/events", label: "Events", icon: "events", tone: "events", dot: "dot-events" },
+  { href: "/startups", label: "Startups", icon: "startups", tone: "startups", badge: "NEW" as const },
   { href: "/planner", label: "My week", icon: "events", tone: "plain" },
   { href: "/library", label: "Library books", icon: "library", tone: "notes" },
   { href: "/forms", label: "Forms to fill", icon: "forms", tone: "plain" },
@@ -75,7 +76,8 @@ export function AppShell({
         <nav className="nav">
           {nav.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const badge = item.badge ? badgeLabel(counts[item.badge]) : null;
+            const badge =
+              item.badge === "NEW" ? "NEW" : item.badge ? badgeLabel(counts[item.badge]) : null;
             return (
               <Link key={item.href} href={item.href} className={active ? "active" : ""}>
                 <Icon name={item.icon} size={20} tone={item.tone} />
@@ -167,7 +169,8 @@ export function AppShell({
             <nav className="nav">
               {nav.map((item) => {
                 const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                const badge = item.badge ? badgeLabel(counts[item.badge]) : null;
+                const badge =
+              item.badge === "NEW" ? "NEW" : item.badge ? badgeLabel(counts[item.badge]) : null;
                 return (
                   <Link key={item.href} href={item.href} className={active ? "active" : ""} onClick={() => setMenuOpen(false)}>
                     <Icon name={item.icon} size={18} tone={item.tone} />
