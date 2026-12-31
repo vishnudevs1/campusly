@@ -48,7 +48,8 @@ export async function POST(request: Request) {
   }
   if (body.action === "link") {
     const link = await createInviteLink(user.id, body.email, body.hours ?? 72, body.maxUses ?? 1);
-    const url = `${new URL(request.url).origin}${link.url}`;
+    const baseUrl = (process.env.APP_URL || new URL(request.url).origin).replace(/\/$/, "");
+    const url = `${baseUrl}${link.url}`;
     await writeAudit({
       actorId: user.id,
       action: "pilot_link",
