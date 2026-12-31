@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Icon } from "@/components/Icon";
 import { TodayCircleCard } from "@/components/notes/TodayCircleCard";
+import { StartupsSpotlight } from "@/components/StartupsSpotlight";
+import { StartupCatalog } from "@/lib/startups";
 import { batchLabel, resolveCircleId } from "@/lib/audience";
 import { sql } from "@/lib/db";
 import { timeAgo } from "@/lib/format";
@@ -103,6 +105,9 @@ export default async function HomePage() {
   ]);
   const note = notes[0];
   const snippet = snippets[0];
+  const startups = await StartupCatalog.list({}, user?.id);
+  const featuredStartup = startups.find((item) => item.featured) ?? startups[0] ?? null;
+  const hiringStartups = startups.filter((item) => item.hiring).length;
   const circleId = user ? await resolveCircleId(user) : "";
   const circle = circleId
     ? (await sql<{ id: string }>("select id from circles where id = $1", [circleId]))[0]
@@ -172,6 +177,7 @@ export default async function HomePage() {
             ))}
           </section>
         ) : null}
+        <StartupsSpotlight featured={featuredStartup} hiringCount={hiringStartups} total={startups.length} />
         {lostFoundEnabled() ? (
           <section className="card lost-found-identity" data-testid="lost-found-tile">
             <div className="eyebrow">Found near you</div>

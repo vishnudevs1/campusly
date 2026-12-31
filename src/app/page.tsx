@@ -75,6 +75,7 @@ export default function LandingPage() {
           <Link href="/notes" prefetch={false}>Notes</Link>
           <Link href="/snippets" prefetch={false}>Snippets</Link>
           <Link href="/events" prefetch={false}>Events</Link>
+          <Link href="/startups" prefetch={false}>Startups</Link>
           <Link href="/chat" prefetch={false}>Lounges</Link>
           <Link href="/sign-in" className="pl-signin">
             Sign in
