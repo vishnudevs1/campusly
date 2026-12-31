@@ -38,7 +38,7 @@ export async function ensureVguEvents(query: Query) {
          source_url = excluded.source_url,
          host = excluded.host,
          multi_day = excluded.multi_day,
-         approval_status = 'approved'`,
+         approval_status = case when events.approval_status = 'pending' then 'approved' else events.approval_status end`,
       [
         event.id,
         event.authorId,
