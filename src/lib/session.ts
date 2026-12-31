@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { getIdentity } from "../../cursor/identity";
 import { sql } from "./db";
@@ -109,7 +110,7 @@ async function userFromToken(token: string): Promise<CampusUser | null> {
   return null;
 }
 
-export async function getSessionUser(): Promise<CampusUser | null> {
+export const getSessionUser = cache(async function getSessionUser(): Promise<CampusUser | null> {
   if (published()) {
     const headerList = await headers();
     const identity = await getIdentity({ headers: headerList });
@@ -151,7 +152,7 @@ export async function getSessionUser(): Promise<CampusUser | null> {
   const { isPilotInvited } = await import("./pilot");
   if (!(await isPilotInvited(user.email))) return null;
   return user;
-}
+});
 
 export async function requireUser(): Promise<CampusUser> {
   const user = await getSessionUser();

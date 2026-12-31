@@ -4,7 +4,29 @@ const buildId = process.env.NEXT_PUBLIC_BUILD_ID || process.env.RAILWAY_GIT_COMM
 
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_ID: buildId },
-  serverExternalPackages: ["@electric-sql/pglite", "sharp", "web-push"],
+  serverExternalPackages: ["@electric-sql/pglite", "sharp", "web-push", "tesseract.js"],
+  experimental: {
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
+  },
+  async headers() {
+    return [
+      {
+        source: "/art/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      {
+        source: "/icons/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      {
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

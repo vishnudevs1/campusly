@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { OptimisticAction } from "@/lib/optimistic";
 
 type Message = {
   id: string;
@@ -53,6 +54,7 @@ export function ChatPanel({
   currentUserId?: string;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [ready, setReady] = useState(false);
   const [body, setBody] = useState("");
   const [typing, setTyping] = useState<string[]>([]);
   const [picker, setPicker] = useState<"gif" | "sticker" | "meme" | null>(null);
@@ -70,11 +72,15 @@ export function ChatPanel({
 
   async function load() {
     const res = await fetch(`/api/chat/${conversationId}?limit=40`);
-    if (!res.ok) return;
+    if (!res.ok) {
+      setReady(true);
+      return;
+    }
     const data = (await res.json()) as { messages: Message[]; typing: string[]; next: string | null };
     setMessages(data.messages);
     setTyping(data.typing);
     setCursor(data.next);
+    setReady(true);
     if (data.messages.some((m) => m.link_state === "checking")) {
       void fetch("/api/jobs/drain", { method: "POST" });
     }
@@ -149,15 +155,25 @@ export function ChatPanel({
       created_at: new Date().toISOString(),
       reactions: [],
     };
+    const previousBody = body;
     setMessages((prev) => [...prev, optimistic]);
     setBody("");
     setPicker(null);
-    await fetch(`/api/chat/${conversationId}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
+    const result = await OptimisticAction.run({
+      apply: () => undefined,
+      rollback: () => {
+        setMessages((prev) => prev.filter((message) => message.id !== optimistic.id));
+        setBody(previousBody);
+      },
+      request: () =>
+        fetch(`/api/chat/${conversationId}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
+      failMessage: "Message failed to send. Try again.",
     });
-    await load();
+    if (result.ok) await load();
   }
 
   async function upload(file: File, kind: string) {
@@ -217,7 +233,14 @@ export function ChatPanel({
             Load earlier messages
           </button>
         ) : null}
-        {messages.length === 0 ? (
+        {!ready ? (
+          <>
+            <div className="skel skel-msg" />
+            <div className="skel skel-msg" />
+            <div className="skel skel-msg short" />
+          </>
+        ) : null}
+        {ready && messages.length === 0 ? (
           <div className="empty">
             <strong>No messages yet</strong>
             <p>Drop the first note, snippet link, or sticker.</p>
@@ -341,13 +364,43 @@ export function ChatPanel({
                 <button
                   key={emoji}
                   className={`chip reaction ${message.reactions.some((r) => r.emoji === emoji && r.mine) ? "chip-on on" : ""}`}
-                  onClick={() =>
-                    void fetch("/api/reactions", {
-                      method: "POST",
-                      headers: { "content-type": "application/json" },
-                      body: JSON.stringify({ messageId: message.id, emoji }),
-                    }).then(() => load())
-                  }
+                  onClick={() => {
+                    const previous = message.reactions;
+                    void OptimisticAction.run({
+                      apply: () => {
+                        setMessages((prev) =>
+                          prev.map((item) => {
+                            if (item.id !== message.id) return item;
+                            const existing = item.reactions.find((r) => r.emoji === emoji);
+                            if (existing?.mine) return item;
+                            if (existing) {
+                              return {
+                                ...item,
+                                reactions: item.reactions.map((r) =>
+                                  r.emoji === emoji ? { ...r, count: r.count + 1, mine: true } : r,
+                                ),
+                              };
+                            }
+                            return { ...item, reactions: [...item.reactions, { emoji, count: 1, mine: true }] };
+                          }),
+                        );
+                      },
+                      rollback: () => {
+                        setMessages((prev) =>
+                          prev.map((item) => (item.id === message.id ? { ...item, reactions: previous } : item)),
+                        );
+                      },
+                      request: () =>
+                        fetch("/api/reactions", {
+                          method: "POST",
+                          headers: { "content-type": "application/json" },
+                          body: JSON.stringify({ messageId: message.id, emoji }),
+                        }),
+                      failMessage: "Could not add that reaction. Try again.",
+                    }).then((result) => {
+                      if (result.ok) void load();
+                    });
+                  }}
                 >
                   {emoji}
                 </button>

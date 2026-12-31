@@ -10,23 +10,23 @@ import { SignOutButton } from "./SignOutButton";
 import type { CampusUser } from "@/lib/session";
 
 const NAV = [
-  { href: "/home", label: "Home", icon: "home" as const, tone: "plain" as const },
-  { href: "/notes", label: "Notes & PYQs", icon: "notes" as const, tone: "notes" as const, dot: "dot-notes" },
-  { href: "/snippets", label: "Snippets", icon: "code" as const, tone: "code" as const, dot: "dot-code" },
-  { href: "/news", label: "News", icon: "news" as const, tone: "news" as const, dot: "dot-news" },
-  { href: "/events", label: "Events", icon: "events" as const, tone: "events" as const, dot: "dot-events" },
-  { href: "/planner", label: "My week", icon: "events" as const, tone: "plain" as const },
-  { href: "/library", label: "Library books", icon: "notes" as const, tone: "notes" as const },
-  { href: "/forms", label: "Forms to fill", icon: "notes" as const, tone: "plain" as const },
-  { href: "/notices", label: "Notices", icon: "news" as const, tone: "news" as const },
-  { href: "/lost-found", label: "Lost & Found", icon: "search" as const, tone: "plain" as const },
-  { href: "/chat", label: "Lounge & Chat", icon: "chat" as const, tone: "chat" as const, dot: "dot-chat", badge: "5" },
-  { href: "/circles", label: "Circles", icon: "circles" as const, tone: "plain" as const },
-  { href: "/search", label: "Search", icon: "search" as const, tone: "plain" as const },
-  { href: "/activity", label: "Activity", icon: "activity" as const, tone: "plain" as const, badge: "3" },
-  { href: "/profile", label: "Profile", icon: "profile" as const, tone: "plain" as const },
-  { href: "/settings", label: "Themes & Settings", icon: "settings" as const, tone: "plain" as const },
-  { href: "/admin", label: "Admin", icon: "settings" as const, tone: "plain" as const },
+  { href: "/home", label: "Home", icon: "home" as const, tone: "plain" as const, prefetch: true },
+  { href: "/notes", label: "Notes & PYQs", icon: "notes" as const, tone: "notes" as const, dot: "dot-notes", prefetch: true },
+  { href: "/snippets", label: "Snippets", icon: "code" as const, tone: "code" as const, dot: "dot-code", prefetch: false },
+  { href: "/news", label: "News", icon: "news" as const, tone: "news" as const, dot: "dot-news", prefetch: false },
+  { href: "/events", label: "Events", icon: "events" as const, tone: "events" as const, dot: "dot-events", prefetch: true },
+  { href: "/planner", label: "My week", icon: "events" as const, tone: "plain" as const, prefetch: false },
+  { href: "/library", label: "Library books", icon: "notes" as const, tone: "notes" as const, prefetch: false },
+  { href: "/forms", label: "Forms to fill", icon: "notes" as const, tone: "plain" as const, prefetch: false },
+  { href: "/notices", label: "Notices", icon: "news" as const, tone: "news" as const, prefetch: false },
+  { href: "/lost-found", label: "Lost & Found", icon: "search" as const, tone: "plain" as const, prefetch: false },
+  { href: "/chat", label: "Lounge & Chat", icon: "chat" as const, tone: "chat" as const, dot: "dot-chat", badge: "5", prefetch: true },
+  { href: "/circles", label: "Circles", icon: "circles" as const, tone: "plain" as const, prefetch: false },
+  { href: "/search", label: "Search", icon: "search" as const, tone: "plain" as const, prefetch: true },
+  { href: "/activity", label: "Activity", icon: "activity" as const, tone: "plain" as const, badge: "3", prefetch: false },
+  { href: "/profile", label: "Profile", icon: "profile" as const, tone: "plain" as const, prefetch: false },
+  { href: "/settings", label: "Themes & Settings", icon: "settings" as const, tone: "plain" as const, prefetch: false },
+  { href: "/admin", label: "Admin", icon: "settings" as const, tone: "plain" as const, prefetch: false },
 ];
 
 export function AppShell({ user, children }: { user: CampusUser; children: React.ReactNode }) {
@@ -47,7 +47,7 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
           {NAV.filter((item) => item.href !== "/admin" || user.role === "admin" || user.role === "class_rep").map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
-              <Link key={item.href} href={item.href} className={active ? "active" : ""}>
+              <Link key={item.href} href={item.href} prefetch={item.prefetch} className={active ? "active" : ""}>
                 <Icon name={item.icon} size={20} tone={item.tone} />
                 {item.label}
                 {item.dot ? <span className={`unread-dot ${item.dot}`} /> : null}
@@ -80,35 +80,35 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
             <BrandLockup />
           </div>
           <div className="row">
-            <Link href="/search" aria-label="Search">
+            <Link href="/search" aria-label="Search" prefetch>
               <Icon name="search" size={16} />
             </Link>
-            <Link href="/activity" aria-label="Activity">
+            <Link href="/activity" aria-label="Activity" prefetch={false}>
               <Icon name="activity" size={16} />
             </Link>
-            <Link href="/profile" className="avatar avatar-sm">
+            <Link href="/profile" className="avatar avatar-sm" prefetch={false}>
               {user.initials}
             </Link>
           </div>
         </div>
         {children}
         <nav className="bottom-nav frosted">
-          <Link href="/home" className={pathname.startsWith("/home") ? "on" : ""}>
+          <Link href="/home" prefetch className={pathname.startsWith("/home") ? "on" : ""}>
             <Icon name="home" size={20} />
             Home
           </Link>
-          <Link href="/events" className={pathname.startsWith("/events") ? "on" : ""}>
+          <Link href="/events" prefetch className={pathname.startsWith("/events") ? "on" : ""}>
             <Icon name="events" size={20} tone="events" />
             Events
           </Link>
           <button className="plus" aria-label="Create" onClick={() => setHub(true)}>
             <Icon name="plus" size={20} />
           </button>
-          <Link href="/chat" className={chatActive ? "on" : ""}>
+          <Link href="/chat" prefetch className={chatActive ? "on" : ""}>
             <Icon name="chat" size={20} tone="chat" />
             Chat
           </Link>
-          <Link href="/circles" className={pathname.startsWith("/circles") ? "on" : ""}>
+          <Link href="/circles" prefetch={false} className={pathname.startsWith("/circles") ? "on" : ""}>
             <Icon name="circles" size={20} />
             Circles
           </Link>
@@ -128,7 +128,7 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
               {NAV.filter((item) => item.href !== "/admin" || user.role === "admin" || user.role === "class_rep").map((item) => {
                 const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
-                  <Link key={item.href} href={item.href} className={active ? "active" : ""} onClick={() => setMenuOpen(false)}>
+                  <Link key={item.href} href={item.href} prefetch={item.prefetch} className={active ? "active" : ""} onClick={() => setMenuOpen(false)}>
                     <Icon name={item.icon} size={18} tone={item.tone} />
                     {item.label}
                     {item.dot ? <span className={`unread-dot ${item.dot}`} /> : null}

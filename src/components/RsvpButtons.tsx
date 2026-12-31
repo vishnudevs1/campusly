@@ -1,16 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { OptimisticAction } from "@/lib/optimistic";
 
 export function RsvpButtons({ eventId, initial }: { eventId: string; initial?: string | null }) {
   const [status, setStatus] = useState(initial ?? "");
 
   async function rsvp(next: string) {
-    setStatus(next);
-    await fetch("/api/events", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "rsvp", eventId, status: next }),
+    const previous = status;
+    await OptimisticAction.run({
+      apply: () => setStatus(next),
+      rollback: () => setStatus(previous),
+      request: () =>
+        fetch("/api/events", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "rsvp", eventId, status: next }),
+        }),
+      failMessage: "Could not update your RSVP. Try again.",
     });
   }
 

@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { after, NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
 import { parseAudience, saveNoteAudience } from "@/lib/audience";
@@ -76,6 +77,9 @@ export async function POST(request: Request) {
   await saveNoteAudience(id, user, audience);
   cacheInvalidate("feed:");
   invalidatePublicSnapshot();
+  revalidatePath("/notes");
+  revalidatePath("/home");
+  revalidatePath(`/notes/${id}`);
   after(() => drainJobs(2));
   return NextResponse.json({ id });
 }

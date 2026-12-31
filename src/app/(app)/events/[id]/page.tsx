@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChatPanel } from "@/components/ChatPanel";
+import { ChatPanelLazy } from "@/components/ChatPanelLazy";
 import { RemindMeButton } from "@/components/RemindMeButton";
 import { EventPhotoWall } from "@/components/EventPhotoWall";
 import { RsvpButtons } from "@/components/RsvpButtons";
@@ -199,7 +199,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
           </Link>
         ) : null}
         {thread ? (
-          <ChatPanel conversationId={thread.id} title="Q&A" subtitle="Event thread" canPost={Boolean(user)} />
+          <ChatPanelLazy conversationId={thread.id} title="Q&A" subtitle="Event thread" canPost={Boolean(user)} />
         ) : null}
       </div>
       <aside style={{ display: "flex", flexDirection: "column", gap: 12 }}>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/IntentLink";
 import { PageHeader } from "@/components/PageHeader";
 import { sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -52,10 +53,10 @@ export default async function ChatIndexPage({
           </div>
         ) : (
           lounges.map((lounge) => (
-            <Link key={lounge.id} href={`/chat/${lounge.id}`} className="card space">
+            <IntentLink key={lounge.id} href={`/chat/${lounge.id}`} className="card space">
               <strong>{lounge.title}</strong>
               <span className="caption muted">Open lounge →</span>
-            </Link>
+            </IntentLink>
           ))
         )
       ) : dms.length === 0 ? (
@@ -65,10 +66,10 @@ export default async function ChatIndexPage({
         </div>
       ) : (
         dms.map((dm) => (
-          <Link key={dm.id} href={`/chat/${dm.id}`} className="card space">
+          <IntentLink key={dm.id} href={`/chat/${dm.id}`} className="card space">
             <strong>{dm.title}</strong>
             <span className="caption muted">Open message →</span>
-          </Link>
+          </IntentLink>
         ))
       )}
     </div>

@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AudienceBadge } from "@/components/AudienceBadge";
 import { BackLink } from "@/components/BackLink";
-import { ChatPanel } from "@/components/ChatPanel";
+import { ChatPanelLazy } from "@/components/ChatPanelLazy";
 import { CodeBlock } from "@/components/CodeBlock";
+import { IntentLink } from "@/components/IntentLink";
+import { NoteEngage } from "@/components/NoteEngage";
 import { OwnerActions } from "@/components/OwnerActions";
 import { RecipientEditor } from "@/components/RecipientEditor";
 import { ReportButton } from "@/components/ReportButton";
@@ -60,31 +62,36 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
   );
   const note = notes[0];
   if (!note) notFound();
-  const snippet = note.attached_snippet_id
-    ? (
-        await sql<{ id: string; title: string; code: string; stars: number }>(
+  const [snippetRows, related, threadRows, recipients, engage] = await Promise.all([
+    note.attached_snippet_id
+      ? sql<{ id: string; title: string; code: string; stars: number }>(
           "select id, title, code, stars from snippets where id = $1",
           [note.attached_snippet_id],
         )
-      )[0]
-    : null;
-  const related = await sql<{ id: string; title: string; saves: number; unit: string | null }>(
-    "select id, title, saves, unit from notes where id <> $1 and visibility = 'everyone' and deleted_at is null order by saves desc limit 2",
-    [id],
-  );
-  const thread = (
-    await sql<{ id: string }>(
-      "select id from conversations where item_kind = 'note' and item_id = $1",
+      : Promise.resolve([]),
+    sql<{ id: string; title: string; saves: number; unit: string | null }>(
+      "select id, title, saves, unit from notes where id <> $1 and visibility = 'everyone' and deleted_at is null order by saves desc limit 2",
       [id],
-    )
-  )[0];
-  const recipients =
+    ),
+    sql<{ id: string }>("select id from conversations where item_kind = 'note' and item_id = $1", [id]),
     user?.id === note.author_id
-      ? await sql<{ id: string; name: string }>(
+      ? sql<{ id: string; name: string }>(
           `select u.id, u.name from note_recipients r join users u on u.id = r.user_id where r.note_id = $1`,
           [id],
         )
-      : [];
+      : Promise.resolve([]),
+    user
+      ? sql<{ liked: boolean; saved: boolean }>(
+          `select exists(select 1 from note_likes where note_id = $1 and user_id = $2) as liked,
+                  exists(select 1 from note_saves where note_id = $1 and user_id = $2) as saved`,
+          [id, user.id],
+        )
+      : Promise.resolve([{ liked: false, saved: false }]),
+  ]);
+  const snippet = snippetRows[0] ?? null;
+  const thread = threadRows[0];
+  const liked = Boolean(engage[0]?.liked);
+  const saved = Boolean(engage[0]?.saved);
   const fileUrl = note.file_id
     ? note.visibility === "everyone" || !user
       ? `/api/files/${note.file_id}`
@@ -105,8 +112,7 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
             <strong>{note.author}</strong>
             <div className="caption muted">★ {note.rating}</div>
           </div>
-          <span className="chip">♡ {note.likes}</span>
-          <span className="chip">☆ Save ({note.saves})</span>
+          <NoteEngage noteId={note.id} likes={note.likes} saves={note.saves} liked={liked} saved={saved} />
           {note.visibility === "everyone" ? (
             <Link href={`/share/notes/${note.id}`} className="btn btn-secondary">
               Copy WhatsApp link
@@ -155,17 +161,17 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
           </div>
         ) : null}
         {thread ? (
-          <ChatPanel conversationId={thread.id} title="Discussion" canPost={Boolean(user)} currentUserId={user?.id} />
+          <ChatPanelLazy conversationId={thread.id} title="Discussion" canPost={Boolean(user)} currentUserId={user?.id} />
         ) : null}
       </div>
       <aside>
         <div className="eyebrow">Related notes</div>
         {related.map((item) => (
-          <Link key={item.id} href={`/notes/${item.id}`} className="card" style={{ display: "block", marginTop: 12 }}>
+          <IntentLink key={item.id} href={`/notes/${item.id}`} className="card" >
             <div className="tag tag-note">{item.unit}</div>
             <strong>{item.title}</strong>
             <div className="caption muted">{item.saves} saves</div>
-          </Link>
+          </IntentLink>
         ))}
         <div style={{ marginTop: 24 }}>
           <ReportButton targetKind="note" targetId={id} />

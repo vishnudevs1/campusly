@@ -52,7 +52,12 @@ async function runQuery<T>(
   params: unknown[],
 ): Promise<T[]> {
   if (databaseUrl !== "") {
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 10 });
+    cache.dbPool ??= new pg.Pool({
+      connectionString: databaseUrl,
+      max: 8,
+      idleTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 5_000,
+    });
     cache.launchSeeded ??= import("./launch-seed")
       .then(({ ensureLaunchSeed }) =>
         ensureLaunchSeed(async (seedText, seedParams = []) => {

@@ -72,10 +72,10 @@ export default function LandingPage() {
       <header className="pl-nav">
         <BrandLockup />
         <nav className="pl-nav-links">
-          <Link href="/notes">Notes</Link>
-          <Link href="/snippets">Snippets</Link>
-          <Link href="/events">Events</Link>
-          <Link href="/chat">Lounges</Link>
+          <Link href="/notes" prefetch={false}>Notes</Link>
+          <Link href="/snippets" prefetch={false}>Snippets</Link>
+          <Link href="/events" prefetch={false}>Events</Link>
+          <Link href="/chat" prefetch={false}>Lounges</Link>
           <Link href="/sign-in" className="pl-signin">
             Sign in
           </Link>
@@ -91,10 +91,10 @@ export default function LandingPage() {
           <h1 className="pl-title">{APP_HEADLINE}</h1>
           <p className="pl-subline">{APP_SUBLINE}</p>
           <div className="pl-actions">
-            <Link href="/sign-in" className="pl-btn pl-btn-primary">
+            <Link href="/sign-in" className="pl-btn pl-btn-primary" prefetch={false}>
               Continue with college email →
             </Link>
-            <Link href="/sign-in" className="pl-btn pl-btn-ghost">
+            <Link href="/sign-in" className="pl-btn pl-btn-ghost" prefetch={false}>
               Sign in with Google
             </Link>
           </div>
@@ -106,7 +106,8 @@ export default function LandingPage() {
           alt="Hawa Mahal dot-matrix illustration"
           width={280}
           height={280}
-          priority
+          sizes="(max-width: 680px) 220px, 280px"
+          loading="lazy"
         />
       </main>
 

@@ -1,6 +1,6 @@
-const SHELL = "campusly-shell-v3";
-const PAGES = "campusly-pages-v3";
-const SHELL_URLS = ["/", "/home", "/notes", "/events", "/manifest.webmanifest", "/icons/icon-192.png"];
+const SHELL = "campusly-shell-v4";
+const PAGES = "campusly-pages-v4";
+const SHELL_URLS = ["/", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(SHELL_URLS)).then(() => self.skipWaiting()));
@@ -60,14 +60,19 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) {
+    event.respondWith(fetch(request, { cache: "no-store" }).catch(() => new Response("Offline", { status: 503 })));
+    return;
+  }
+  const hashed = url.pathname.startsWith("/_next/static/");
+  if (hashed) {
     event.respondWith(
-      fetch(request, { cache: "no-store" })
-        .then((response) => {
+      caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+        if (response.ok) {
           const copy = response.clone();
           caches.open(PAGES).then((cache) => cache.put(request, copy)).catch(() => undefined);
-          return response;
-        })
-        .catch(() => caches.match(request).then((cached) => cached || new Response("Offline", { status: 503 }))),
+        }
+        return response;
+      })),
     );
     return;
   }
@@ -75,10 +80,12 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request, isDocument ? { cache: "no-store" } : undefined)
       .then((response) => {
-        const copy = response.clone();
-        caches.open(PAGES).then((cache) => cache.put(request, copy)).catch(() => undefined);
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(PAGES).then((cache) => cache.put(request, copy)).catch(() => undefined);
+        }
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match("/home"))),
+      .catch(() => caches.match(request).then((cached) => cached || caches.match("/"))),
   );
 });

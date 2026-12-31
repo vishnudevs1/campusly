@@ -1,30 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { APP_DESCRIPTION, APP_NAME, APP_SOCIAL_LINE, DISPLAY_FONT_FAMILY } from "@/brand";
+import { APP_DESCRIPTION, APP_NAME, APP_SOCIAL_LINE } from "@/brand";
 import { LiteBoot } from "@/components/LiteBoot";
 import { PublicBoot } from "@/components/PublicBoot";
 import { ThemeBoot } from "@/components/ThemeBoot";
+import { ToastHost } from "@/components/ToastHost";
 import "./globals.css";
 
 const geistSans = localFont({
-  src: "../fonts/geist-subset.woff2",
+  src: [
+    { path: "../fonts/geist-subset.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/geist-subset.woff2", weight: "600", style: "normal" },
+  ],
   variable: "--font-geist-sans",
-  display: "swap",
-  adjustFontFallback: "Arial",
-  fallback: ["Arial", "ui-sans-serif", "system-ui", "sans-serif"],
-});
-
-const geistMono = localFont({
-  src: "../fonts/geist-mono-subset.woff2",
-  variable: "--font-geist-mono",
-  display: "swap",
-  adjustFontFallback: "Arial",
-  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
-});
-
-const bricolage = localFont({
-  src: "../fonts/bricolage-subset.woff2",
-  variable: "--font-bricolage",
   display: "swap",
   adjustFontFallback: "Arial",
   fallback: ["Arial", "ui-sans-serif", "system-ui", "sans-serif"],
@@ -75,18 +63,19 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable}`}
+        className={geistSans.variable}
         style={
           {
             "--font-sans": "var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif",
-            "--font-mono": "var(--font-geist-mono), ui-monospace, monospace",
-            "--font-display": DISPLAY_FONT_FAMILY,
+            "--font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+            "--font-display": "var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif",
           } as React.CSSProperties
         }
       >
         <ThemeBoot />
         <LiteBoot />
         <PublicBoot />
+        <ToastHost />
         {children}
       </body>
     </html>
