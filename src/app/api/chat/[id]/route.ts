@@ -118,8 +118,8 @@ async function loadChat(id: string, user: CampusUser | null, cursorAt: string | 
         actorOf(user),
         `select m.id, m.body, u.name as author_name
          from messages m join users u on u.id = m.author_id
-         where m.id = any($1::text[])`,
-        [replyIds],
+         where m.id = any($1::text[]) and m.conversation_id = $2 and m.deleted_at is null and m.hidden = false`,
+        [replyIds, id],
       )
     : [];
   const quoteMap = new Map(quoted.map((row) => [row.id, row]));
@@ -213,6 +213,16 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     );
     if (!parent[0] || parent[0].conversation_id !== id) {
       return NextResponse.json({ error: "Thread not found" }, { status: 404 });
+    }
+  }
+  if (payload.replyToId) {
+    const quotedMessage = await sqlAs<{ id: string }>(
+      actor,
+      "select id from messages where id = $1 and conversation_id = $2 and deleted_at is null and hidden = false",
+      [payload.replyToId, id],
+    );
+    if (!quotedMessage[0]) {
+      return NextResponse.json({ error: "Quoted message not found" }, { status: 404 });
     }
   }
   let mediaUrl = payload.mediaUrl ?? null;
