@@ -459,3 +459,9 @@ html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"]
 .page-news .news-featured { background: var(--sky-soft); border-color: var(--sky); color: var(--color-text-primary); }
 .page-news .news-featured .muted, .page-news .news-featured .secondary, .page-news .news-featured a { color: var(--color-text-secondary); }
 .page-news .tag-news { border: 1px solid var(--sky); border-radius: 9999px; background: var(--sky-soft); color: var(--color-text-secondary); }
+
+.page-circles .card { border-color: var(--lilac); background: var(--color-background); }
+.page-chat .card { border-color: var(--sun); background: var(--color-background); }
+@media (min-width: 700px) {
+  .nr-install { display: none; }
+}
