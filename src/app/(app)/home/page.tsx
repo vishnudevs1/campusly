@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { APP_SAMPLE_LABEL } from "@/brand";
 import { CodeBlock } from "@/components/CodeBlock";
+import { Icon } from "@/components/Icon";
 import { TodayCircleCard } from "@/components/notes/TodayCircleCard";
 import { sql } from "@/lib/db";
 import { timeAgo } from "@/lib/format";
@@ -108,7 +109,8 @@ export default async function HomePage() {
             <h1 className="h2">Today in your circle</h1>
           </div>
           <Link href="/search" className="field home-search">
-            Search notes, code...
+            <Icon name="search" size={16} />
+            <span>Search notes, code...</span>
           </Link>
         </div>
         {forms.length > 0 ? (
