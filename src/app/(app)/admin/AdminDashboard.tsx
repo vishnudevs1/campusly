@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ModeratorWhitelist } from "./ModeratorWhitelist";
 
 type Report = {
   id: string;
@@ -27,7 +28,7 @@ type UserRow = {
   designation?: string | null;
 };
 
-export function AdminDashboard() {
+export function AdminDashboard({ mainAdmin = false }: { mainAdmin?: boolean }) {
   const [tab, setTab] = useState<"overview" | "reports" | "users" | "content" | "events" | "audit" | "faculty" | "settings">("overview");
   const [reason, setReason] = useState("Reviewed by admin");
   const [reports, setReports] = useState<Report[]>([]);
@@ -186,6 +187,7 @@ export function AdminDashboard() {
           </button>
         </article>
       ) : null}
+      {tab === "users" && mainAdmin ? <ModeratorWhitelist /> : null}
       {tab === "users" || tab === "faculty" ? (
         <>
           {(tab === "faculty" ? users.filter((person) => person.faculty_status === "pending" || person.role === "faculty") : users).map((person) => (

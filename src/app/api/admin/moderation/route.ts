@@ -3,6 +3,7 @@ import { isUser, requireApiUser } from "@/lib/api";
 import { sql, sqlAs } from "@/lib/db";
 import { slaState } from "@/lib/grievance";
 import { hideContent, revokeSessions, softDeleteContent, writeAudit } from "@/lib/moderation";
+import { isMainAdmin, listModeratorWhitelist, removeModeratorFromWhitelist, whitelistModerator } from "@/lib/moderators";
 
 async function requireAdmin() {
   const user = await requireApiUser();
@@ -53,6 +54,10 @@ export async function GET(request: Request) {
     );
     return NextResponse.json({ items: rows });
   }
+  if (tab === "moderators") {
+    if (!isMainAdmin(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ items: await listModeratorWhitelist() });
+  }
   if (tab === "content") {
     const kind = new URL(request.url).searchParams.get("kind") || "note";
     const q = new URL(request.url).searchParams.get("q") || "";
@@ -78,6 +83,7 @@ export async function POST(request: Request) {
   const body = (await request.json()) as {
     action?: string;
     reason?: string;
+    email?: string;
     csv?: string;
     userId?: string;
     circleId?: string;
@@ -90,6 +96,22 @@ export async function POST(request: Request) {
   const reason = (body.reason ?? "").trim();
   if (!reason) return NextResponse.json({ error: "Reason required" }, { status: 400 });
 
+  if (body.action === "whitelist_moderator" && typeof body.email === "string") {
+    if (!isMainAdmin(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const email = body.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
+    }
+    await whitelistModerator(email, user.id);
+    await writeAudit({ actorId: user.id, action: "whitelist_moderator", targetKind: "user", reason, meta: { email } });
+    return NextResponse.json({ ok: true, email });
+  }
+  if (body.action === "remove_moderator" && typeof body.email === "string") {
+    if (!isMainAdmin(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const email = await removeModeratorFromWhitelist(body.email);
+    await writeAudit({ actorId: user.id, action: "remove_moderator", targetKind: "user", reason, meta: { email } });
+    return NextResponse.json({ ok: true, email });
+  }
   if (body.action === "ban" && body.userId) {
     if (body.permanent) {
       await sql("update users set banned_permanent = true, ban_reason = $2 where id = $1", [body.userId, reason]);
