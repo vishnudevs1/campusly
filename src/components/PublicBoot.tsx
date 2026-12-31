@@ -12,7 +12,7 @@ export function PublicBoot() {
   return (
     <>
       {publicShell ? null : <SessionRefresh />}
-      <PwaBoot showInstall={path !== "/"} />
+      <PwaBoot showInstall={path !== "/" && path !== "/sign-in"} />
       {publicShell ? null : <OfflineBanner />}
     </>
   );

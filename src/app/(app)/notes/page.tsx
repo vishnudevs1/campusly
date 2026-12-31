@@ -43,7 +43,7 @@ export default async function NotesPage({
     shared ? [user?.id ?? ""] : [],
   );
   return (
-    <div className="page">
+    <div className="page page-notes">
       <PageHeader
         icon="notes"
         tone="notes"

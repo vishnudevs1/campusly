@@ -42,7 +42,7 @@ export default async function SnippetsPage({
     shared ? [user?.id ?? ""] : [],
   );
   return (
-    <div className="page">
+    <div className="page page-snippets">
       <PageHeader
         icon="code"
         tone="code"

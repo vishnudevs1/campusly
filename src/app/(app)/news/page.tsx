@@ -21,7 +21,7 @@ export default async function NewsPage() {
   );
   const featured = items.find((i) => i.featured) ?? items[0];
   return (
-    <div className="page" style={{ maxWidth: 800 }}>
+    <div className="page page-news" style={{ maxWidth: 800 }}>
       <PageHeader
         icon="news"
         tone="news"
