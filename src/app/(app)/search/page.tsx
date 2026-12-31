@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/IntentLink";
 import { PageHeader } from "@/components/PageHeader";
 import { sql } from "@/lib/db";
 
@@ -15,27 +16,29 @@ export default async function SearchPage({
   const q = rawQ.trim();
   const tab: SearchTab = rawTab === "notes" || rawTab === "snippets" || rawTab === "events" ? rawTab : "all";
   const query = `%${q}%`;
-  const notes = await sql<{ id: string; title: string; kind: string; pages: number; saves: number; author: string }>(
-    `select n.id, n.title, n.kind, n.pages, n.saves, u.name as author from notes n join users u on u.id = n.author_id
-     where (n.title ilike $1 or n.body ilike $1) and n.visibility = 'everyone' and n.deleted_at is null and n.hidden = false limit 8`,
-    [query],
-  );
-  const snippets = await sql<{ id: string; title: string; language: string; stars: number; forks: number }>(
-    `select id, title, language, stars, forks from snippets where (title ilike $1 or code ilike $1) and visibility = 'everyone' and deleted_at is null and hidden = false limit 8`,
-    [query],
-  );
-  const events = await sql<{ id: string; title: string; place: string; going: number; starts_at: string }>(
-    `select id, title, place, going, starts_at from events
-     where title ilike $1 and approval_status = 'approved' and deleted_at is null and hidden = false limit 8`,
-    [query],
-  );
-  const recent = q
-    ? []
-    : await sql<{ id: string; title: string; kind: string }>(
-        `select id, title, kind from notes
-         where visibility = 'everyone' and deleted_at is null and hidden = false
-         order by created_at desc limit 5`,
-      );
+  const [notes, snippets, events, recent] = await Promise.all([
+    sql<{ id: string; title: string; kind: string; pages: number; saves: number; author: string }>(
+      `select n.id, n.title, n.kind, n.pages, n.saves, u.name as author from notes n join users u on u.id = n.author_id
+       where (n.title ilike $1 or n.body ilike $1) and n.visibility = 'everyone' and n.deleted_at is null and n.hidden = false limit 8`,
+      [query],
+    ),
+    sql<{ id: string; title: string; language: string; stars: number; forks: number }>(
+      `select id, title, language, stars, forks from snippets where (title ilike $1 or code ilike $1) and visibility = 'everyone' and deleted_at is null and hidden = false limit 8`,
+      [query],
+    ),
+    sql<{ id: string; title: string; place: string; going: number; starts_at: string }>(
+      `select id, title, place, going, starts_at from events
+       where title ilike $1 and approval_status = 'approved' and deleted_at is null and hidden = false limit 8`,
+      [query],
+    ),
+    q
+      ? Promise.resolve([] as Array<{ id: string; title: string; kind: string }>)
+      : sql<{ id: string; title: string; kind: string }>(
+          `select id, title, kind from notes
+           where visibility = 'everyone' and deleted_at is null and hidden = false
+           order by created_at desc limit 5`,
+        ),
+  ]);
   const total = notes.length + snippets.length + events.length;
   const shownTotal =
     tab === "notes" ? notes.length : tab === "snippets" ? snippets.length : tab === "events" ? events.length : total;
@@ -115,7 +118,7 @@ export default async function SearchPage({
         ))}
       </div>
       {q && (tab === "all" || tab === "notes") ? notes.map((note) => (
-        <Link key={note.id} href={`/notes/${note.id}`} className="card space">
+        <IntentLink key={note.id} href={`/notes/${note.id}`} className="card space">
           <div>
             <div className="caption" style={{ color: "var(--lilac-ink)" }}>
               {note.kind.toUpperCase()} · PDF · {note.pages} PAGES
@@ -126,10 +129,10 @@ export default async function SearchPage({
             </div>
           </div>
           <span>Open →</span>
-        </Link>
+        </IntentLink>
       )) : null}
       {q && (tab === "all" || tab === "snippets") ? snippets.map((snippet) => (
-        <Link key={snippet.id} href={`/snippets/${snippet.id}`} className="card space">
+        <IntentLink key={snippet.id} href={`/snippets/${snippet.id}`} className="card space">
           <div>
             <div className="caption" style={{ color: "var(--lime-ink)" }}>
               SNIPPET · {snippet.language.toUpperCase()}
@@ -140,7 +143,7 @@ export default async function SearchPage({
             </div>
           </div>
           <span>Copy →</span>
-        </Link>
+        </IntentLink>
       )) : null}
       {q && (tab === "all" || tab === "events") ? events.map((event) => (
         <div key={event.id} className="card space">

@@ -40,15 +40,23 @@ export function PdfQuickPreview({
         </button>
       </div>
       <div className="nr-row" style={{ alignItems: "flex-start", gap: 16 }}>
-        {loaded ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="nr-paper" src={preview} alt={`First page of ${title}`} width={124} height={164} />
-        ) : (
-          <div className="nr-skeleton nr-thumb-skeleton" style={{ width: 124, height: 164, flex: "none" }} role="img" aria-label="Loading first-page preview" />
-        )}
-        {/* hidden loader to flip loaded state */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={preview} alt="" hidden onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
+        <div className="nr-thumb-slot" style={{ width: 124, height: 164, flex: "none", position: "relative" }}>
+          {!loaded ? (
+            <div className="nr-skeleton nr-thumb-skeleton" style={{ width: 124, height: 164 }} role="img" aria-label="Loading first-page preview" />
+          ) : null}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="nr-paper"
+            src={preview}
+            alt={`First page of ${title}`}
+            width={124}
+            height={164}
+            loading="lazy"
+            onLoad={() => setLoaded(true)}
+            onError={() => setLoaded(true)}
+            style={loaded ? undefined : { position: "absolute", inset: 0, opacity: 0 }}
+          />
+        </div>
         <div className="nr-grow nr-row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
           <div className="nr-tags">
             <span className="nr-tag">VGU · {APP_SAMPLE_LABEL}</span>

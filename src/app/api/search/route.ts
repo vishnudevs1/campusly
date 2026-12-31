@@ -9,23 +9,25 @@ export async function GET(request: Request) {
   const cursor = decodeCursor(url.searchParams.get("cursor"));
   if (!q) return NextResponse.json({ notes: [], snippets: [], events: [], next: null });
   const query = `%${q}%`;
-  const notes = await sql<{ id: string; title: string; created_at: string }>(
-    `select id, title, created_at from notes
-     where (title ilike $1 or body ilike $1)
-       and visibility = 'everyone' and deleted_at is null and hidden = false
-       and ($2::timestamptz is null or (created_at, id) < ($2::timestamptz, $3))
-     order by created_at desc, id desc limit $4`,
-    [query, cursor?.at ?? null, cursor?.id ?? "", limit],
-  );
-  const snippets = await sql(
-    `select id, title, language from snippets where (title ilike $1 or code ilike $1) and visibility = 'everyone' and deleted_at is null and hidden = false order by created_at desc, id desc limit $2`,
-    [query, limit],
-  );
-  const events = await sql(
-    `select id, title, place from events
-     where title ilike $1 and approval_status = 'approved' and deleted_at is null and hidden = false
-     order by starts_at asc, id asc limit $2`,
-    [query, limit],
-  );
+  const [notes, snippets, events] = await Promise.all([
+    sql<{ id: string; title: string; created_at: string }>(
+      `select id, title, created_at from notes
+       where (title ilike $1 or body ilike $1)
+         and visibility = 'everyone' and deleted_at is null and hidden = false
+         and ($2::timestamptz is null or (created_at, id) < ($2::timestamptz, $3))
+       order by created_at desc, id desc limit $4`,
+      [query, cursor?.at ?? null, cursor?.id ?? "", limit],
+    ),
+    sql(
+      `select id, title, language from snippets where (title ilike $1 or code ilike $1) and visibility = 'everyone' and deleted_at is null and hidden = false order by created_at desc, id desc limit $2`,
+      [query, limit],
+    ),
+    sql(
+      `select id, title, place from events
+       where title ilike $1 and approval_status = 'approved' and deleted_at is null and hidden = false
+       order by starts_at asc, id asc limit $2`,
+      [query, limit],
+    ),
+  ]);
   return NextResponse.json({ notes, snippets, events, next: null });
 }

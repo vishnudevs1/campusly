@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AudienceBadge } from "@/components/AudienceBadge";
+import { IntentLink } from "@/components/IntentLink";
 import { PageHeader } from "@/components/PageHeader";
 import { PyqCard } from "@/components/notes/PyqCard";
 import { sql } from "@/lib/db";
@@ -51,7 +52,9 @@ export default async function NotesPage({
     audience_label: string | null;
   }>(
     shared
-      ? `select n.*, u.name as author, u.section from notes n
+      ? `select n.id, n.title, n.body, n.kind, n.unit, n.pages, n.rating, n.saves, n.visibility, n.audience_label,
+                u.name as author, u.section
+         from notes n
          join users u on u.id = n.author_id
          join note_recipients r on r.note_id = n.id
          where r.user_id = $1 and n.deleted_at is null and n.hidden = false
@@ -187,7 +190,7 @@ export default async function NotesPage({
               />
             </div>
           ) : (
-            <Link key={note.id} href={`/notes/${note.id}`} className="card">
+            <IntentLink key={note.id} href={`/notes/${note.id}`} className="card">
               <div className="space">
                 <span className="tag">
                   NOTE · {note.subject || note.unit}
@@ -210,7 +213,7 @@ export default async function NotesPage({
                   ★ {note.rating} · {note.saves} saves
                 </span>
               </div>
-            </Link>
+            </IntentLink>
           ),
         )}
       </div>

@@ -10,8 +10,8 @@ type Book = {
   library_name: string | null;
 };
 
-export function LibraryBoard() {
-  const [items, setItems] = useState<Book[]>([]);
+export function LibraryBoard({ initialItems = [] }: { initialItems?: Book[] }) {
+  const [items, setItems] = useState<Book[]>(initialItems);
   const [title, setTitle] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [issuedAt, setIssuedAt] = useState("");
@@ -24,8 +24,8 @@ export function LibraryBoard() {
   }
 
   useEffect(() => {
-    void load();
-  }, []);
+    if (initialItems.length === 0) void load();
+  }, [initialItems.length]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>

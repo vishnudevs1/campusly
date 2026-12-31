@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/IntentLink";
 
 export function PyqCard({
   id,
@@ -32,9 +32,9 @@ export function PyqCard({
           <div className="nr-eyebrow" style={{ marginBottom: 4 }}>
             VGU PYQ · {subject}
           </div>
-          <Link href={`/notes/${id}`} className="nr-title">
+          <IntentLink href={`/notes/${id}`} className="nr-title">
             {title}
-          </Link>
+          </IntentLink>
           <div className="nr-meta">
             {exam === "END SEM" ? "End-semester exam" : "Mid-semester exam"} · {pages} pages · {sizeLabel}
           </div>
@@ -46,12 +46,12 @@ export function PyqCard({
         {saved ? <span className="nr-tag nr-success">Saved offline</span> : null}
       </div>
       <div className="nr-row">
-        <Link href={`/notes/${id}`} className="nr-btn small fill">
+        <IntentLink href={`/notes/${id}`} className="nr-btn small fill">
           Preview
-        </Link>
-        <Link href={`/notes/${id}`} className="nr-btn small fill">
+        </IntentLink>
+        <IntentLink href={`/notes/${id}`} className="nr-btn small fill">
           Download
-        </Link>
+        </IntentLink>
       </div>
     </article>
   );

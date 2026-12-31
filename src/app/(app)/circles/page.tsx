@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JoinCircleButton } from "@/components/JoinCircleButton";
 import { PageHeader } from "@/components/PageHeader";
 import { sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -108,9 +109,7 @@ export default async function CirclesPage({
                     {circle.member_count} members · {circle.description}
                   </div>
                 </div>
-                <Link href={`/circles/${circle.id}`} className={circle.visibility === "private" ? "btn btn-secondary" : "btn btn-primary"}>
-                  {circle.visibility === "private" ? "Request" : "Join"}
-                </Link>
+                <JoinCircleButton circleId={circle.id} visibility={circle.visibility} />
               </div>
             ))}
           </div>

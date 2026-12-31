@@ -16,82 +16,95 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const user = await getSessionUser();
-  const notes = await sql<{
-    id: string;
-    title: string;
-    body: string;
-    pages: number;
-    likes: number;
-    saves: number;
-    attached_snippet_id: string | null;
-    created_at: string;
-    author: string;
-    section: string | null;
-    semester: number | null;
-  }>(
-    `select n.*, u.name as author, u.section, u.semester
-     from notes n join users u on u.id = n.author_id
-     where n.visibility = 'everyone' and n.deleted_at is null and n.hidden = false
-       and (n.created_at::date = current_date or n.created_at > now() - interval '2 days')
-     order by n.created_at desc limit 4`,
-  );
-  const snippets = await sql<{
-    id: string;
-    title: string;
-    language: string;
-    code: string;
-    stars: number;
-    forks: number;
-    created_at: string;
-    author: string;
-  }>(
-    `select s.*, u.name as author from snippets s join users u on u.id = s.author_id
-     where s.visibility = 'everyone' and s.deleted_at is null and s.hidden = false
-     order by s.created_at desc limit 2`,
-  );
-  const deadlines = await sql<{
-    id: string;
-    title: string;
-    kind: string;
-    due_at: string;
-    confirm_count: number;
-    pinned: boolean;
-  }>(
-    `select d.id, d.title, d.kind, d.due_at, d.confirm_count,
-            exists(select 1 from deadline_pins p where p.deadline_id = d.id and p.user_id = $1) as pinned
-     from deadlines d
-     where d.college_id = 'col-vgu'
-     order by pinned desc, d.due_at asc, d.id asc
-     limit 8`,
-    [user?.id ?? ""],
-  );
-  const events = await sql<{ id: string; title: string; place: string; going: number; starts_at: string; official: boolean; category: string }>(
-    `select id, title, place, going, starts_at, official, category from events
-     where college_id = 'col-vgu' and approval_status = 'approved' and deleted_at is null and hidden = false
-       and coalesce(ends_at, starts_at) >= now()
-     order by starts_at asc limit 6`,
-  );
-  const circles = await sql<{ id: string; name: string; member_count: number; lounge_id: string }>(
-    "select * from circles order by member_count desc",
-  );
+  const [notes, snippets, deadlines, events, circles, today, forms, booksDue, foundNear] = await Promise.all([
+    sql<{
+      id: string;
+      title: string;
+      body: string;
+      pages: number;
+      likes: number;
+      saves: number;
+      attached_snippet_id: string | null;
+      created_at: string;
+      author: string;
+      section: string | null;
+      semester: number | null;
+    }>(
+      `select n.id, n.title, n.body, n.pages, n.likes, n.saves, n.attached_snippet_id, n.created_at,
+              u.name as author, u.section, u.semester
+       from notes n join users u on u.id = n.author_id
+       where n.visibility = 'everyone' and n.deleted_at is null and n.hidden = false
+         and (n.created_at::date = current_date or n.created_at > now() - interval '2 days')
+       order by n.created_at desc limit 4`,
+    ),
+    sql<{
+      id: string;
+      title: string;
+      language: string;
+      code: string;
+      stars: number;
+      forks: number;
+      created_at: string;
+      author: string;
+    }>(
+      `select s.id, s.title, s.language, s.code, s.stars, s.forks, s.created_at, u.name as author
+       from snippets s join users u on u.id = s.author_id
+       where s.visibility = 'everyone' and s.deleted_at is null and s.hidden = false
+       order by s.created_at desc limit 2`,
+    ),
+    sql<{
+      id: string;
+      title: string;
+      kind: string;
+      due_at: string;
+      confirm_count: number;
+      pinned: boolean;
+    }>(
+      `select d.id, d.title, d.kind, d.due_at, d.confirm_count,
+              exists(select 1 from deadline_pins p where p.deadline_id = d.id and p.user_id = $1) as pinned
+       from deadlines d
+       where d.college_id = 'col-vgu'
+       order by pinned desc, d.due_at asc, d.id asc
+       limit 8`,
+      [user?.id ?? ""],
+    ),
+    sql<{ id: string; title: string; place: string; going: number; starts_at: string; official: boolean; category: string }>(
+      `select id, title, place, going, starts_at, official, category from events
+       where college_id = 'col-vgu' and approval_status = 'approved' and deleted_at is null and hidden = false
+         and coalesce(ends_at, starts_at) >= now()
+       order by starts_at asc limit 6`,
+    ),
+    sql<{ id: string; name: string; member_count: number; lounge_id: string }>(
+      "select id, name, member_count, lounge_id from circles order by member_count desc",
+    ),
+    user && plannerEnabled() ? todayItems(user.id) : Promise.resolve([]),
+    user
+      ? sql<{ id: string; title: string; deadline: string }>(
+          `select id, title, deadline from form_tasks where status = 'open' and (personal = false or author_id = $1)
+           order by deadline asc limit 5`,
+          [user.id],
+        )
+      : Promise.resolve([]),
+    user
+      ? sql<{ id: string; title: string; starts_at: string; status: string }>(
+          `select id, title, starts_at, status from planner_items
+           where user_id = $1 and kind = 'Library book' and status in ('active', 'overdue', 'renewed')
+           order by starts_at asc limit 3`,
+          [user.id],
+        )
+      : Promise.resolve([]),
+    lostFoundEnabled()
+      ? sql<{ id: string; item: string; place: string }>(
+          `select id, item, place from lost_found_items
+           where deleted_at is null and hidden = false and status = 'open' and kind = 'found'
+             and ($1::boolean or sample = false)
+           order by created_at desc limit 3`,
+          [lostFoundSamplesVisible()],
+        )
+      : Promise.resolve([]),
+  ]);
   const note = notes[0];
   const snippet = snippets[0];
-  const today = user && plannerEnabled() ? await todayItems(user.id) : [];
-  const forms = user
-    ? await sql<{ id: string; title: string; deadline: string }>(
-        `select id, title, deadline from form_tasks where status = 'open' and (personal = false or author_id = $1)
-         order by deadline asc limit 5`,
-        [user.id],
-      )
-    : [];
-  const booksDue = user
-    ? await sql<{ id: string; title: string; starts_at: string; status: string }>(
-        `select id, title, starts_at, status from planner_items
-         where user_id = $1 and kind = 'Library book' and status in ('active', 'overdue', 'renewed')
-         order by starts_at asc limit 3`,
-        [user.id],
-      )
-    : [];
   const startups = await StartupCatalog.list({}, user?.id);
   const featuredStartup = startups.find((item) => item.featured) ?? startups[0] ?? null;
   const hiringStartups = startups.filter((item) => item.hiring).length;
@@ -100,15 +113,6 @@ export default async function HomePage() {
     ? (await sql<{ id: string }>("select id from circles where id = $1", [circleId]))[0]
     : null;
   const label = user ? batchLabel(user) : "Your batch";
-  const foundNear = lostFoundEnabled()
-    ? await sql<{ id: string; item: string; place: string }>(
-        `select id, item, place from lost_found_items
-         where deleted_at is null and hidden = false and status = 'open' and kind = 'found'
-           and ($1::boolean or sample = false)
-         order by created_at desc limit 3`,
-        [lostFoundSamplesVisible()],
-      )
-    : [];
 
   return (
     <div className="home-grid">

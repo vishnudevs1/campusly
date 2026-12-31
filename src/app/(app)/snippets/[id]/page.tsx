@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AudienceBadge } from "@/components/AudienceBadge";
-import { ChatPanel } from "@/components/ChatPanel";
+import { ChatPanelLazy } from "@/components/ChatPanelLazy";
 import { CodeBlock } from "@/components/CodeBlock";
 import { OwnerActions } from "@/components/OwnerActions";
 import { ReportButton } from "@/components/ReportButton";
+import { StarSnippetButton } from "@/components/StarSnippetButton";
 import { canViewSnippet, loadSnippetGate } from "@/lib/audience";
 import { sql, sqlAs } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -72,7 +73,7 @@ export default async function SnippetDetailPage({ params }: { params: Promise<{ 
           <span>
             {snippet.author} · Build Club VGU · v1.{snippet.version}
           </span>
-          <span className="chip chip-lime">★ Star · {snippet.stars}</span>
+          <StarSnippetButton snippetId={snippet.id} stars={snippet.stars} />
           <span className="chip">⑂ Fork · {snippet.forks}</span>
           <span className="btn btn-primary">Copy</span>
         </div>
@@ -86,7 +87,7 @@ export default async function SnippetDetailPage({ params }: { params: Promise<{ 
         <CodeBlock code={snippet.code} />
         <p className="secondary">{snippet.description}</p>
         {thread ? (
-          <ChatPanel conversationId={thread.id} title="Comments" canPost={Boolean(user)} currentUserId={user?.id} />
+          <ChatPanelLazy conversationId={thread.id} title="Comments" canPost={Boolean(user)} currentUserId={user?.id} />
         ) : null}
       </div>
       <aside>

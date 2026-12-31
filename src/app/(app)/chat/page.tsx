@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/IntentLink";
 import { PageHeader } from "@/components/PageHeader";
 import { timeAgo } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
@@ -46,7 +47,7 @@ export default async function ChatIndexPage({
           </div>
         ) : (
           lounges.map((lounge) => (
-            <Link key={lounge.id} href={`/chat/${lounge.id}`} className="card space lounge-row">
+            <IntentLink key={lounge.id} href={`/chat/${lounge.id}`} className="card space lounge-row">
               <div>
                 <strong>{lounge.title}</strong>
                 <div className="caption muted">{lounge.last_body?.trim() || "No messages yet"}</div>
@@ -55,7 +56,7 @@ export default async function ChatIndexPage({
                 {lounge.last_at ? <span className="caption muted">{timeAgo(lounge.last_at)}</span> : null}
                 {lounge.unread > 0 ? <span className="badge">{lounge.unread}</span> : null}
               </div>
-            </Link>
+            </IntentLink>
           ))
         )
       ) : dms.length === 0 ? (
@@ -65,7 +66,7 @@ export default async function ChatIndexPage({
         </div>
       ) : (
         dms.map((dm) => (
-          <Link key={dm.id} href={`/chat/${dm.id}`} className="card space lounge-row">
+          <IntentLink key={dm.id} href={`/chat/${dm.id}`} className="card space lounge-row">
             <div>
               <strong>{dm.title}</strong>
               <div className="caption muted">{dm.last_body?.trim() || "No messages yet"}</div>
@@ -74,7 +75,7 @@ export default async function ChatIndexPage({
               {dm.last_at ? <span className="caption muted">{timeAgo(dm.last_at)}</span> : null}
               {dm.unread > 0 ? <span className="badge">{dm.unread}</span> : null}
             </div>
-          </Link>
+          </IntentLink>
         ))
       )}
     </div>

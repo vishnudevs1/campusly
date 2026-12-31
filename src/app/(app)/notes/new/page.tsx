@@ -49,6 +49,7 @@ export default function NewNotePage() {
       setError(data.error ?? "Upload failed — file exceeds 8 MB");
       return;
     }
+    router.refresh();
     router.push(`/notes/${data.id}`);
   }
 
