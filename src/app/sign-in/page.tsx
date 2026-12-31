@@ -17,6 +17,8 @@ export default function SignInPage() {
   const [seconds, setSeconds] = useState(30);
   const [emailOtp, setEmailOtp] = useState(false);
   const [adminEmails, setAdminEmails] = useState<string[]>([]);
+  const [verifying, setVerifying] = useState(false);
+  const verifyingRef = useRef(false);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
   const allowed = !email.trim() || isAllowedEmail(email) || adminEmails.includes(email.trim().toLowerCase());
 
@@ -59,27 +61,36 @@ export default function SignInPage() {
     setCodeSent(true);
   }
 
-  async function verify() {
-    const res = await fetch("/api/auth", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        action: "verify",
-        email,
-        code: code.join(""),
-        invite: new URLSearchParams(window.location.search).get("invite") || undefined,
-      }),
-    });
-    const data = (await res.json()) as { onboarded?: boolean; error?: string; waitlist?: boolean };
-    if (data.waitlist) {
-      router.push(`/waitlist?email=${encodeURIComponent(email)}`);
-      return;
+  async function verify(rawCode?: string) {
+    if (verifyingRef.current) return;
+    verifyingRef.current = true;
+    setVerifying(true);
+    setError("");
+    try {
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "verify",
+          email,
+          code: rawCode ?? code.join(""),
+          invite: new URLSearchParams(window.location.search).get("invite") || undefined,
+        }),
+      });
+      const data = (await res.json()) as { onboarded?: boolean; error?: string; waitlist?: boolean };
+      if (data.waitlist) {
+        router.push(`/waitlist?email=${encodeURIComponent(email)}`);
+        return;
+      }
+      if (!res.ok) {
+        setError(data.error ?? "Invalid code");
+        return;
+      }
+      router.push(data.onboarded ? "/home" : "/onboarding");
+    } finally {
+      verifyingRef.current = false;
+      setVerifying(false);
     }
-    if (!res.ok) {
-      setError(data.error ?? "Invalid code");
-      return;
-    }
-    router.push(data.onboarded ? "/home" : "/onboarding");
   }
 
   function enterDigit(index: number, raw: string) {
@@ -96,11 +107,16 @@ export default function SignInPage() {
       });
       setCode(next);
       otpRefs.current[Math.min(index + digits.length, 5)]?.focus();
+      if (next.every(Boolean)) void verify(next.join(""));
       return;
     }
     next[index] = digits;
     setCode(next);
-    if (index < 5) otpRefs.current[index + 1]?.focus();
+    if (index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    } else if (next.every(Boolean)) {
+      void verify(next.join(""));
+    }
   }
 
   function handleOtpKey(event: React.KeyboardEvent<HTMLInputElement>, index: number) {
@@ -132,6 +148,7 @@ export default function SignInPage() {
           autoComplete={i === 0 ? "one-time-code" : "off"}
           onKeyDown={(event) => handleOtpKey(event, i)}
           onChange={(event) => enterDigit(i, event.target.value)}
+          disabled={verifying}
           onPaste={(event) => {
             const pasted = event.clipboardData.getData("text");
             if (/\d/.test(pasted)) {
@@ -192,8 +209,8 @@ export default function SignInPage() {
             <h1 className="si-title">Check your college inbox</h1>
             <p className="si-desc">Enter the 6-digit code sent to {email}</p>
             {otp}
-            <button className="si-btn si-btn-primary" onClick={() => void verify()}>
-              Verify &amp; continue
+            <button className="si-btn si-btn-primary" onClick={() => void verify()} disabled={verifying}>
+              {verifying ? "Verifying…" : "Verify & continue"}
             </button>
             <div className="si-resend">
               <span>Didn&apos;t get it?</span>
@@ -240,8 +257,8 @@ export default function SignInPage() {
               <p className="si-desc">Enter the 6-digit code sent to {email}</p>
             </div>
             {otp}
-            <button className="si-btn si-btn-primary" onClick={() => void verify()}>
-              Verify &amp; continue
+            <button className="si-btn si-btn-primary" onClick={() => void verify()} disabled={verifying}>
+              {verifying ? "Verifying…" : "Verify & continue"}
             </button>
             <div className="si-resend">
               <span>Didn&apos;t get it?</span>
