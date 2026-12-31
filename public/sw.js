@@ -1,6 +1,6 @@
 const SHELL = "campusly-shell-v3";
 const PAGES = "campusly-pages-v3";
-const SHELL_URLS = ["/", "/home", "/notes", "/events", "/manifest.webmanifest", "/icons/icon-192.png"];
+const SHELL_URLS = ["/", "/home", "/notes", "/events", "/manifest.webmanifest", "/icons/icon-192.png", "/brand/lockup.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(SHELL_URLS)).then(() => self.skipWaiting()));

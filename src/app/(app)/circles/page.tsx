@@ -62,6 +62,9 @@ export default async function CirclesPage({
           <div className="empty card">
             <strong>You haven&apos;t joined a circle yet</strong>
             <p>Discover public circles to find your batch, clubs and friends.</p>
+            <Link href="/circles?tab=discover" className="btn btn-primary">
+              Discover circles
+            </Link>
           </div>
         ) : (
           <>

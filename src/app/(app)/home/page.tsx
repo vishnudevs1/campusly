@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { APP_SAMPLE_LABEL } from "@/brand";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Icon } from "@/components/Icon";
 import { TodayCircleCard } from "@/components/notes/TodayCircleCard";
+import { StartupsSpotlight } from "@/components/StartupsSpotlight";
+import { StartupCatalog } from "@/lib/startups";
+import { batchLabel, resolveCircleId } from "@/lib/audience";
 import { sql } from "@/lib/db";
 import { timeAgo } from "@/lib/format";
 import { lostFoundEnabled, plannerEnabled } from "@/lib/flags";
@@ -90,6 +92,14 @@ export default async function HomePage() {
         [user.id],
       )
     : [];
+  const startups = await StartupCatalog.list({}, user?.id);
+  const featuredStartup = startups.find((item) => item.featured) ?? startups[0] ?? null;
+  const hiringStartups = startups.filter((item) => item.hiring).length;
+  const circleId = user ? await resolveCircleId(user) : "";
+  const circle = circleId
+    ? (await sql<{ id: string }>("select id from circles where id = $1", [circleId]))[0]
+    : null;
+  const label = user ? batchLabel(user) : "Your batch";
   const foundNear = lostFoundEnabled()
     ? await sql<{ id: string; item: string; place: string }>(
         `select id, item, place from lost_found_items
@@ -105,7 +115,7 @@ export default async function HomePage() {
       <div className="feed">
         <div className="home-top">
           <div>
-            <div className="eyebrow">VGU Jaipur · {APP_SAMPLE_LABEL}</div>
+            <div className="eyebrow">VGU Jaipur · {label}</div>
             <h1 className="h2">Today in your circle</h1>
           </div>
           <Link href="/search" className="field home-search">
@@ -163,6 +173,7 @@ export default async function HomePage() {
             ))}
           </section>
         ) : null}
+        <StartupsSpotlight featured={featuredStartup} hiringCount={hiringStartups} total={startups.length} />
         {lostFoundEnabled() ? (
           <section className="card lost-found-identity" data-testid="lost-found-tile">
             <div className="eyebrow">Found near you</div>
@@ -177,6 +188,8 @@ export default async function HomePage() {
         ) : null}
         <TodayCircleCard
           themeLabel="Chai sunset"
+          batchLabel={label}
+          circleHref={circle ? `/circles/${circle.id}` : "/circles"}
           shares={notes.slice(0, 3).map((item) => ({
             href: `/notes/${item.id}`,
             title: item.title,
@@ -208,7 +221,7 @@ export default async function HomePage() {
             <span className="eyebrow" style={{ color: "var(--color-accent)" }}>
               Deadlines · pin yours
             </span>
-            <Link href="/deadlines" className="caption">
+            <Link href="/deadlines" className="caption tap-link">
               Add or confirm →
             </Link>
           </div>
@@ -234,13 +247,22 @@ export default async function HomePage() {
         </section>
         <section>
           <div className="eyebrow">Shared today</div>
+          {notes.length === 0 ? (
+            <div className="empty card">
+              <strong>No notes shared today</strong>
+              <p>Upload a note or PYQ so your batch can find it.</p>
+              <Link href="/notes" className="btn btn-primary">
+                Open Notes & PYQs
+              </Link>
+            </div>
+          ) : null}
           {notes.map((item) => (
             <article key={item.id} className="card" style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 12 }}>
               <div className="row">
                 <span className="avatar avatar-sm">{item.author.slice(0, 2).toUpperCase()}</span>
                 <strong>{item.author}</strong>
                 <span className="caption muted mono">
-                  · {APP_SAMPLE_LABEL} · {timeAgo(item.created_at)}
+                  · {label} · {timeAgo(item.created_at)}
                 </span>
               </div>
               <Link href={`/notes/${item.id}`}>
@@ -275,6 +297,7 @@ export default async function HomePage() {
             All events →
           </Link>
         </div>
+        {events.length === 0 ? <p className="caption muted">No upcoming campus events.</p> : null}
         {events.map((event) => (
           <Link key={event.id} href={`/events/${event.id}`} className="card">
             <div className="caption" style={{ color: "var(--color-accent)" }}>
@@ -288,10 +311,11 @@ export default async function HomePage() {
         ))}
         <div>
           <div className="eyebrow">Your circles</div>
-          {circles.map((circle) => (
-            <Link key={circle.id} href={`/chat/${circle.lounge_id}`} className="space" style={{ padding: "8px 0" }}>
-              <span>{circle.name}</span>
-              <span className="caption muted mono">{circle.member_count}</span>
+          {circles.length === 0 ? <p className="caption muted">No circles yet. Discover one to join your batch.</p> : null}
+          {circles.map((item) => (
+            <Link key={item.id} href={`/circles/${item.id}`} className="space" style={{ padding: "8px 0" }}>
+              <span>{item.name}</span>
+              <span className="caption muted mono">{item.member_count}</span>
             </Link>
           ))}
         </div>

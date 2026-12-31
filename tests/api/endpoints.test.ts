@@ -659,6 +659,66 @@ describe("api endpoints", () => {
     expect(listedBody.badge).toBe(true);
   });
 
+  it("increments the follower count when a student follows another student's startup", async () => {
+    const cookie = await signIn("vishnu.kumar@vgu.ac.in");
+    const before = await api("/api/startups", {}, cookie);
+    const beforeBody = (await before.json()) as { items: Array<{ id: string; followers_count: number; submitter_id: string }> };
+    const target = beforeBody.items.find((item) => item.id === "startup-agrosense");
+    expect(target?.submitter_id).toBe("u-karan");
+    const start = target?.followers_count ?? 0;
+    const followed = await api(
+      "/api/startups",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "follow", id: "startup-agrosense" }),
+      },
+      cookie,
+    );
+    expect(followed.status).toBe(200);
+    const followedBody = (await followed.json()) as { following?: boolean; followersCount?: number };
+    expect(followedBody.following).toBe(true);
+    expect(followedBody.followersCount).toBe(start + 1);
+    const unfollowed = await api(
+      "/api/startups",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "unfollow", id: "startup-agrosense" }),
+      },
+      cookie,
+    );
+    expect(unfollowed.status).toBe(200);
+    const unfollowedBody = (await unfollowed.json()) as { following?: boolean; followersCount?: number };
+    expect(unfollowedBody.following).toBe(false);
+    expect(unfollowedBody.followersCount).toBe(start);
+  });
+
+  it("does not publicly cache signed-in startup pages or the listing API", async () => {
+    const guestPage = await api("/startups", { redirect: "manual" });
+    expect(guestPage.headers.get("cache-control") || "").toContain("private");
+    expect(guestPage.headers.get("cache-control") || "").toContain("no-store");
+    expect(guestPage.headers.get("cache-control") || "").not.toContain("s-maxage");
+    const guestApi = await api("/api/startups");
+    expect(guestApi.status).toBe(401);
+    expect(guestApi.headers.get("cache-control") || "").toContain("no-store");
+    const cookie = await signIn("riya.sharma@vgu.ac.in");
+    const page = await api("/startups", {}, cookie);
+    expect(page.status).toBe(200);
+    expect(page.headers.get("cache-control") || "").toContain("private");
+    expect(page.headers.get("cache-control") || "").toContain("no-store");
+    expect(page.headers.get("vary") || "").toMatch(/cookie/i);
+    const listed = await api("/api/startups", {}, cookie);
+    expect(listed.status).toBe(200);
+    expect(listed.headers.get("cache-control") || "").toContain("private");
+    expect(listed.headers.get("cache-control") || "").toContain("no-store");
+    expect(listed.headers.get("vary") || "").toMatch(/cookie/i);
+    const form = await api("/startups/new", {}, cookie);
+    expect(form.status).toBe(200);
+    expect(form.headers.get("cache-control") || "").toContain("no-store");
+    expect(await form.text()).toContain("riya.sharma@vgu.ac.in");
+  });
+
   it("serves cached public share pages and a push public key", async () => {
     const share = await api("/share/notes/note-dp-trees");
     expect(share.status).toBe(200);

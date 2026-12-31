@@ -5,23 +5,29 @@ import {
   Calendar,
   Check,
   ChevronRight,
+  ClipboardList,
   Code,
   Copy,
   Heart,
   House,
+  Library,
+  Megaphone,
   Menu,
   MessageCircle,
   MoreHorizontal,
   Newspaper,
   NotebookPen,
+  PackageSearch,
   Pencil,
   Plus,
+  Rocket,
   Search,
   Settings,
   Share2,
   Flag,
   Pin,
   Reply,
+  Shield,
   ShieldCheck,
   Upload,
   User,
@@ -33,13 +39,18 @@ import { GLASS_SVG } from "@/art/glass-markup";
 export type IconName =
   | "home"
   | "notes"
+  | "library"
+  | "forms"
   | "code"
   | "news"
+  | "notices"
   | "events"
   | "chat"
   | "circles"
   | "search"
+  | "lost"
   | "settings"
+  | "admin"
   | "profile"
   | "activity"
   | "plus"
@@ -59,9 +70,10 @@ export type IconName =
   | "verified"
   | "pin"
   | "flag"
-  | "reply";
+  | "reply"
+  | "startups";
 
-export type IconTone = "notes" | "code" | "news" | "events" | "chat" | "plain";
+export type IconTone = "notes" | "code" | "news" | "events" | "chat" | "startups" | "plain";
 
 const TONE: Record<IconTone, string> = {
   notes: "var(--lilac)",
@@ -69,19 +81,25 @@ const TONE: Record<IconTone, string> = {
   news: "var(--sky)",
   events: "var(--coral)",
   chat: "var(--sun)",
+  startups: "var(--color-identity-startups)",
   plain: "currentColor",
 };
 
 const LINE: Record<IconName, LucideIcon> = {
   home: House,
   notes: NotebookPen,
+  library: Library,
+  forms: ClipboardList,
   code: Code,
   news: Newspaper,
+  notices: Megaphone,
   events: Calendar,
   chat: MessageCircle,
   circles: Users,
   search: Search,
+  lost: PackageSearch,
   settings: Settings,
+  admin: Shield,
   profile: User,
   activity: Bell,
   plus: Plus,
@@ -102,6 +120,7 @@ const LINE: Record<IconName, LucideIcon> = {
   pin: Pin,
   flag: Flag,
   reply: Reply,
+  startups: Rocket,
 };
 
 const GLASS: Partial<Record<IconName, string>> = {
@@ -113,6 +132,7 @@ const GLASS: Partial<Record<IconName, string>> = {
   circles: "groups",
   save: "bookmark",
   deadline: "clock",
+  startups: "idea",
 };
 
 export function Icon({
@@ -160,7 +180,7 @@ export function GlassTile({
   tone: IconTone;
   size?: number;
 }) {
-  const hue = tone === "plain" ? "lilac" : tone === "notes" ? "lilac" : tone === "code" ? "lime" : tone === "news" ? "sky" : tone === "events" ? "coral" : "sun";
+  const hue = tone === "plain" || tone === "startups" ? "sun" : tone === "notes" ? "lilac" : tone === "code" ? "lime" : tone === "news" ? "sky" : tone === "events" ? "coral" : "sun";
   return (
     <span className="glass-tile glass-tile-compact" data-hue={hue} data-icon={name}>
       <Icon name={name} size={Math.max(size, 24)} tone={tone} />

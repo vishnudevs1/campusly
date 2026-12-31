@@ -47,6 +47,26 @@ export async function canReadUpload(request: Request, id: string, kind: "file" |
     return Boolean(user && (user.role === "admin" || user.id === photo[0].author_id));
   }
 
+  const startupLogo = await sqlAs<{
+    submitter_id: string;
+    approval_status: string;
+    hidden: boolean;
+    deleted_at: string | null;
+  }>(
+    admin,
+    `select submitter_id, approval_status, hidden, deleted_at
+     from startups
+     where logo_upload_id = $1
+     limit 1`,
+    [id],
+  );
+  if (startupLogo[0]) {
+    if (startupLogo[0].approval_status === "approved" && !startupLogo[0].deleted_at && !startupLogo[0].hidden) {
+      return Boolean(user);
+    }
+    return Boolean(user && (user.role === "admin" || user.id === startupLogo[0].submitter_id));
+  }
+
   const messages = await sqlAs<{ conversation_id: string }>(
     admin,
     "select conversation_id from messages where upload_id = $1 and deleted_at is null and hidden = false",

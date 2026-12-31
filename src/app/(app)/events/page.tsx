@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ApprovalQueue } from "@/components/ApprovalQueue";
 import { PageHeader } from "@/components/PageHeader";
 import { canApproveContent } from "@/lib/content-approval";
@@ -7,7 +8,13 @@ import { EventsBoard, type EventCard } from "./EventsBoard";
 
 export const dynamic = "force-dynamic";
 
-export default async function EventsPage() {
+export default async function EventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { tab: rawTab } = await searchParams;
+  const tab = rawTab === "rsvps" ? "rsvps" : "all";
   const user = await getSessionUser();
   const events = await sql<EventCard>(
     `select id, title, starts_at, place, campus, category, going, attached_snippet_id, ends_at, multi_day, official
@@ -27,6 +34,7 @@ export default async function EventsPage() {
   const rsvps = user
     ? await sql<{ event_id: string; status: string }>("select event_id, status from rsvps where user_id = $1", [user.id])
     : [];
+  const visibleEvents = tab === "rsvps" ? events.filter((event) => rsvps.some((rsvp) => rsvp.event_id === event.id)) : events;
   return (
     <div className="page page-events">
       <PageHeader
@@ -36,6 +44,16 @@ export default async function EventsPage() {
         title="VGU Events"
         actionHref="/events/new"
         actionLabel="+ Host event"
+        tabs={
+          <>
+            <Link href="/events" className={tab === "all" ? "on" : ""}>
+              All events
+            </Link>
+            <Link href="/events?tab=rsvps" className={tab === "rsvps" ? "on" : ""}>
+              My RSVPs ({rsvps.length})
+            </Link>
+          </>
+        }
       />
       <ApprovalQueue
         title="Pending events"
@@ -47,16 +65,16 @@ export default async function EventsPage() {
           meta: `${new Date(event.starts_at).toLocaleString("en-IN")} · ${event.place} · ${event.author}`,
         }))}
       />
-      <div className="caption" style={{ color: "var(--color-accent)" }}>
-        My RSVPs ({rsvps.length})
-      </div>
-      {events.length === 0 ? (
+      {visibleEvents.length === 0 ? (
         <div className="empty card">
-          <strong>No campus events yet</strong>
-          <p>Host the first meetup for your VGU batch.</p>
+          <strong>{tab === "rsvps" ? "No RSVPs yet" : "No campus events yet"}</strong>
+          <p>{tab === "rsvps" ? "RSVP to a campus event and it will show up here." : "Host the first meetup for your VGU batch."}</p>
+          <Link href={tab === "rsvps" ? "/events" : "/events/new"} className="btn btn-primary">
+            {tab === "rsvps" ? "Browse events" : "Host event"}
+          </Link>
         </div>
       ) : (
-        <EventsBoard events={events} rsvps={rsvps} />
+        <EventsBoard events={visibleEvents} rsvps={rsvps} />
       )}
     </div>
   );
