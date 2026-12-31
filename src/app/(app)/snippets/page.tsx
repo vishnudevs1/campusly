@@ -8,14 +8,17 @@ import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
+const LANGUAGES = ["Solidity", "C++", "Python", "TypeScript", "SQL"];
+
 export default async function SnippetsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; lang?: string }>;
 }) {
-  const { tab } = await searchParams;
+  const { tab, lang: rawLang } = await searchParams;
   const user = await getSessionUser();
   const shared = tab === "shared";
+  const lang = !shared && rawLang && LANGUAGES.includes(rawLang) ? rawLang : "";
   const snippets = await sql<{
     id: string;
     title: string;
@@ -38,8 +41,9 @@ export default async function SnippetsPage({
          order by s.created_at desc limit 24`
       : `select s.*, u.name as author from snippets s join users u on u.id = s.author_id
          where s.college_id = 'col-vgu' and s.deleted_at is null and s.hidden = false
+           and ($1 = '' or lower(s.language) = lower($1))
          order by s.created_at desc, s.id desc limit 24`,
-    shared ? [user?.id ?? ""] : [],
+    shared ? [user?.id ?? ""] : [lang],
   );
   return (
     <div className="page page-snippets">
@@ -52,10 +56,17 @@ export default async function SnippetsPage({
         actionLabel="+ New snippet"
         tabs={
           <>
-            {["All", "Solidity", "C++", "Python", "TypeScript", "SQL"].map((lang) => (
-              <span key={lang} className={lang === "All" && !shared ? "on" : ""}>
-                {lang}
-              </span>
+            <Link href="/snippets" className={!shared && !lang ? "on" : ""}>
+              All
+            </Link>
+            {LANGUAGES.map((language) => (
+              <Link
+                key={language}
+                href={`/snippets?lang=${encodeURIComponent(language)}`}
+                className={!shared && lang === language ? "on" : ""}
+              >
+                {language}
+              </Link>
             ))}
             <Link href="/snippets?tab=shared" className={shared ? "on" : ""}>
               Shared with me
@@ -65,8 +76,8 @@ export default async function SnippetsPage({
       />
       {snippets.length === 0 ? (
         <div className="empty card">
-          <strong>No snippets yet</strong>
-          <p>Share the first lab solution or starter contract.</p>
+          <strong>{shared ? "Nothing shared with you yet" : lang ? `No ${lang} snippets yet` : "No snippets yet"}</strong>
+          <p>{shared ? "Snippets shared directly with you will appear here." : "Share the first lab solution or starter contract."}</p>
         </div>
       ) : null}
       <div className="grid-2">

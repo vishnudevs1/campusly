@@ -6,6 +6,7 @@ import { useState } from "react";
 import { BrandLockup } from "./BrandLockup";
 import { GlassTile, Icon } from "./Icon";
 import { Mascot } from "./Mascot";
+import { SignOutButton } from "./SignOutButton";
 import type { CampusUser } from "@/lib/session";
 
 const NAV = [
@@ -55,16 +56,19 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
             );
           })}
         </nav>
-        <div className="user-card">
-          <span className="avatar" style={{ background: "var(--lilac)", color: "var(--lilac-on)" }}>
-            {user.initials}
-          </span>
-          <div>
-            <div className="label">{user.name}</div>
-            <div className="caption muted mono">
-              {user.college?.split(" ")[0] ?? "Campus"} · {user.branch} Sem {user.semester}
+        <div className="sidebar-foot">
+          <Link href="/profile" className="user-card user-card-link">
+            <span className="avatar" style={{ background: "var(--lilac)", color: "var(--lilac-on)" }}>
+              {user.initials}
+            </span>
+            <div>
+              <div className="label">{user.name}</div>
+              <div className="caption muted mono">
+                {user.college?.split(" ")[0] ?? "Campus"} · {user.branch} Sem {user.semester}
+              </div>
             </div>
-          </div>
+          </Link>
+          <SignOutButton />
         </div>
       </aside>
       <div className="main">
@@ -133,16 +137,19 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
                 );
               })}
             </nav>
-            <div className="user-card">
-              <span className="avatar" style={{ background: "var(--lilac)", color: "var(--lilac-on)" }}>
-                {user.initials}
-              </span>
-              <div>
-                <div className="label">{user.name}</div>
-                <div className="caption muted mono">
-                  {user.college?.split(" ")[0] ?? "Campus"} · {user.branch} Sem {user.semester}
+            <div className="sidebar-foot">
+              <Link href="/profile" className="user-card user-card-link" onClick={() => setMenuOpen(false)}>
+                <span className="avatar" style={{ background: "var(--lilac)", color: "var(--lilac-on)" }}>
+                  {user.initials}
+                </span>
+                <div>
+                  <div className="label">{user.name}</div>
+                  <div className="caption muted mono">
+                    {user.college?.split(" ")[0] ?? "Campus"} · {user.branch} Sem {user.semester}
+                  </div>
                 </div>
-              </div>
+              </Link>
+              <SignOutButton onDone={() => setMenuOpen(false)} />
             </div>
           </aside>
         </div>
