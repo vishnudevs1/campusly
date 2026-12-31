@@ -298,6 +298,7 @@ h1, h2, h3, p { margin: 0; }
 .composer-row { display: flex; gap: 8px; align-items: flex-end; }
 .event-group { display: grid; grid-template-columns: 140px 1fr; gap: 16px; }
 .field { min-width: 0; max-width: 100%; }
+input[type="file"] { width: 100%; max-width: 100%; }
 .picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 240px; overflow: auto; }
 .picker button { border: 0; padding: 0; background: none; cursor: pointer; }
 .picker img { width: 100%; height: 72px; object-fit: cover; border-radius: var(--radius-inner); }
@@ -431,6 +432,9 @@ html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"]
 
 @media (max-width: 680px) {
   .event-group { grid-template-columns: 1fr; gap: 8px; }
+  .profile-signout { flex-direction: column; align-items: stretch; gap: 8px; }
+  .profile-signout .btn { width: 100%; }
+  .profile-signout .caption { overflow-wrap: anywhere; }
   .composer-row { flex-wrap: wrap; align-items: center; }
   .composer-row > .field { flex: 1 1 100%; order: -1; }
   .composer-row > .btn { flex: 1 1 auto; justify-content: center; }

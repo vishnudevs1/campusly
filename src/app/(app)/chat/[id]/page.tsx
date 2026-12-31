@@ -21,7 +21,7 @@ export default async function ChatRoomPage({ params }: { params: Promise<{ id: s
   if (!room) notFound();
   if (!(await canReadConversation(id, user))) notFound();
   const circle = room.circle_id
-    ? (await sql<{ theme: string; visibility: string }>("select theme, visibility from circles where id = $1", [room.circle_id]))[0]
+    ? (await sql<{ name: string; theme: string; visibility: string }>("select name, theme, visibility from circles where id = $1", [room.circle_id]))[0]
     : null;
   if (circle && room.circle_id) {
     const member = user
@@ -71,7 +71,9 @@ export default async function ChatRoomPage({ params }: { params: Promise<{ id: s
         title={room.title}
         subtitle={
           room.kind === "lounge"
-            ? "Linked to Build Club VGU · 38 snippets · 6 events"
+            ? circle
+              ? `Linked to ${circle.name}`
+              : "Campus-wide lounge"
             : room.kind === "dm"
               ? "Direct message"
               : "Item thread"
