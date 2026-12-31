@@ -51,22 +51,17 @@ export default async function NotesPage({
         title="Notes & Previous-Year Papers"
         actionHref="/notes/new"
         actionLabel="+ Upload note / PYQ"
+        tabs={
+          <>
+            <Link href="/notes" className={!shared ? "on" : ""}>
+              All units
+            </Link>
+            <Link href="/notes?tab=shared" className={shared ? "on" : ""} data-testid="shared-with-me">
+              Shared with me
+            </Link>
+          </>
+        }
       />
-      <div className="filter-row" data-testid="note-filters">
-        <span className="chip">Branch: CS ▾</span>
-        <span className="chip">Sem 4 ▾</span>
-        <span className="chip">Section B ▾</span>
-        <span className="chip">Unit: All (1–5) ▾</span>
-        <Link href={shared ? "/notes" : "/notes?tab=shared"} className={shared ? "chip chip-on" : "chip"} data-testid="shared-with-me">
-          Shared with me
-        </Link>
-        <span className="filter-spacer" />
-        <span className="caption muted">Sort: Most saved ▾</span>
-        <div className="view-switch">
-          <span className="on">Grid</span>
-          <span>List</span>
-        </div>
-      </div>
       {notes.length === 0 ? (
         <div className="empty card">
           <strong>{shared ? "Nothing shared with you yet" : "No notes for this unit yet"}</strong>
