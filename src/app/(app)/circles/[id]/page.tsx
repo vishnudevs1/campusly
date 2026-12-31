@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/BackLink";
 import { sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { canViewCircle } from "@/lib/permissions";
@@ -44,6 +45,7 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
   );
   return (
     <div className="page" data-theme={resolveTheme({ circleTheme: circle.theme })}>
+      <BackLink href="/circles" label="Back to Circles" />
       <div
         className="hero-event"
         style={{ background: "linear-gradient(135deg, var(--sky-soft), var(--lilac-soft))", minHeight: 120 }}

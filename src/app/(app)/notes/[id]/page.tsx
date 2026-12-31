@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AudienceBadge } from "@/components/AudienceBadge";
+import { BackLink } from "@/components/BackLink";
 import { ChatPanel } from "@/components/ChatPanel";
 import { CodeBlock } from "@/components/CodeBlock";
 import { OwnerActions } from "@/components/OwnerActions";
@@ -93,6 +94,7 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
   return (
     <div className="page detail-grid">
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <BackLink href="/notes" label="Back to Notes & PYQs" />
         <div className="caption muted">Notes / B.Tech CSE · Sem 5 · Sec A / Unit 3</div>
         <h1 className="h1">{note.title}</h1>
         <AudienceBadge visibility={note.visibility} label={note.audience_label} />

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BackLink } from "@/components/BackLink";
 
 export default function NewNewsPage() {
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function NewNewsPage() {
   }
   return (
     <div className="page" style={{ maxWidth: 640 }}>
+      <BackLink href="/news" label="Back to News" />
       <h1 className="h1">Submit a link</h1>
       <p className="muted" style={{ marginBottom: 12 }}>
         Links appear on the campus news page after an admin or moderator approves them.
