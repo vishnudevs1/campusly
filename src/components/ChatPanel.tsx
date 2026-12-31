@@ -331,6 +331,11 @@ export function ChatPanel({
             id={`msg-${message.id}`}
             data-testid="chat-message"
             onPointerDown={(event) => {
+              try {
+                event.currentTarget.setPointerCapture(event.pointerId);
+              } catch {
+                /* synthetic events in tests may not carry a capturable pointer */
+              }
               swipeStart.current = { x: event.clientX, y: event.clientY, id: message.id };
               pressTimer.current = window.setTimeout(() => setMenuFor(message), 480);
             }}
@@ -343,7 +348,18 @@ export function ChatPanel({
               const dy = event.clientY - start.y;
               if (dx > 56 && Math.abs(dy) < 40) setReplyTo(message);
             }}
+            onPointerMove={(event) => {
+              const start = swipeStart.current;
+              if (!start) return;
+              if (Math.abs(event.clientX - start.x) > 8 || Math.abs(event.clientY - start.y) > 8) {
+                if (pressTimer.current) window.clearTimeout(pressTimer.current);
+              }
+            }}
             onPointerLeave={() => {
+              if (pressTimer.current) window.clearTimeout(pressTimer.current);
+            }}
+            onPointerCancel={() => {
+              swipeStart.current = null;
               if (pressTimer.current) window.clearTimeout(pressTimer.current);
             }}
           >
