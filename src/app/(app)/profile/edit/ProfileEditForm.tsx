@@ -30,23 +30,28 @@ export function ProfileEditForm({ initial }: { initial: Initial }) {
     event.preventDefault();
     setSaving(true);
     setError("");
-    const res = await fetch("/api/profile", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        profile: true,
-        ...form,
-        semester: form.semester ? Number(form.semester) : null,
-      }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { error?: string };
-    setSaving(false);
-    if (!res.ok) {
-      setError(data.error ?? "Could not save profile");
-      return;
+    try {
+      const res = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          profile: true,
+          ...form,
+          semester: form.semester ? Number(form.semester) : null,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Could not save profile");
+        return;
+      }
+      router.push("/profile");
+      router.refresh();
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setSaving(false);
     }
-    router.push("/profile");
-    router.refresh();
   }
 
   return (

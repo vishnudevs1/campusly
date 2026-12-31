@@ -19,9 +19,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const tab: ProfileTab = rawTab === "notes" || rawTab === "saved" || rawTab === "events" ? rawTab : "snippets";
   const [counts] = await sql<{ notes: number; snippets: number; saved: number; events: number }>(
     `select
-       (select count(*)::int from notes where author_id = $1) as notes,
+       (select count(*)::int from notes where author_id = $1 and deleted_at is null and hidden = false) as notes,
        (select count(*)::int from snippets where author_id = $1) as snippets,
-       (select count(*)::int from note_saves where user_id = $1) as saved,
+       (select count(*)::int
+        from note_saves s join notes n on n.id = s.note_id
+        where s.user_id = $1 and n.deleted_at is null and n.hidden = false) as saved,
        (select count(*)::int from rsvps where user_id = $1 and status = 'going') as events`,
     [user.id],
   );
@@ -41,12 +43,16 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       : [];
   const notes =
     tab === "notes"
-      ? await sql<Note>("select id, title, kind, unit, pages from notes where author_id = $1 order by created_at desc limit 20", [user.id])
+      ? await sql<Note>(
+          "select id, title, kind, unit, pages from notes where author_id = $1 and deleted_at is null and hidden = false order by created_at desc limit 20",
+          [user.id],
+        )
       : tab === "saved"
         ? await sql<Note>(
             `select n.id, n.title, n.kind, n.unit, n.pages
              from note_saves s join notes n on n.id = s.note_id
-             where s.user_id = $1 order by n.created_at desc limit 20`,
+             where s.user_id = $1 and n.deleted_at is null and n.hidden = false
+             order by n.created_at desc limit 20`,
             [user.id],
           )
         : [];

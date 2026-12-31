@@ -42,6 +42,17 @@ textarea:focus-visible {
   box-shadow: none;
 }
 
+input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 5px 10px;
+  border: 1px solid var(--control-off-border);
+  border-radius: var(--radius-control);
+  background: var(--control-off);
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
 .tabs .on,
 .section-header-tabs .on,
 .chip-on,
@@ -67,13 +78,13 @@ textarea:focus-visible {
   border-color: var(--control-off-border);
 }
 
-.progress span {
+.progress .bar {
   background: var(--control-off);
   border: 1px solid var(--control-off-border);
   box-sizing: border-box;
 }
 
-.progress span.on,
+.progress .bar.on,
 .nr-fill,
 .nr-fill.done {
   background: var(--control-on);
