@@ -42,9 +42,17 @@ export class OptimisticAction {
 }
 
 export class ChatSendRecovery {
-  static afterFailure(options: { composer: string; previousBody: string; fromComposer: boolean }) {
-    if (options.fromComposer && options.composer.trim() === "") {
-      return { composer: options.previousBody, keepFailedBubble: false };
+  static afterFailure(options: {
+    composer: string;
+    previousBody: string;
+    clearedComposer: boolean;
+    textSend: boolean;
+  }) {
+    if (options.clearedComposer && options.composer.trim() === "") {
+      return {
+        composer: options.previousBody,
+        keepFailedBubble: !(options.textSend && options.previousBody.trim() !== ""),
+      };
     }
     return { composer: options.composer, keepFailedBubble: true };
   }

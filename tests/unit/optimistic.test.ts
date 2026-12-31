@@ -42,14 +42,35 @@ describe("optimistic actions", () => {
 describe("chat send recovery", () => {
   it("restores a failed composer send when the box is still empty", () => {
     expect(
-      ChatSendRecovery.afterFailure({ composer: "", previousBody: "hello", fromComposer: true }),
+      ChatSendRecovery.afterFailure({
+        composer: "",
+        previousBody: "hello",
+        clearedComposer: true,
+        textSend: true,
+      }),
     ).toEqual({ composer: "hello", keepFailedBubble: false });
   });
 
   it("keeps a failed message retryable when a newer draft is in the composer", () => {
     expect(
-      ChatSendRecovery.afterFailure({ composer: "next draft", previousBody: "hello", fromComposer: true }),
+      ChatSendRecovery.afterFailure({
+        composer: "next draft",
+        previousBody: "hello",
+        clearedComposer: true,
+        textSend: true,
+      }),
     ).toEqual({ composer: "next draft", keepFailedBubble: true });
+  });
+
+  it("restores a typed draft and keeps a failed sticker retryable", () => {
+    expect(
+      ChatSendRecovery.afterFailure({
+        composer: "",
+        previousBody: "hey",
+        clearedComposer: true,
+        textSend: false,
+      }),
+    ).toEqual({ composer: "hey", keepFailedBubble: true });
   });
 });
 

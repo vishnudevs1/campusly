@@ -162,9 +162,10 @@ export function ChatPanel({
       reactions: [],
     };
     const previousBody = bodyRef.current;
-    const fromComposer = !options?.keepComposer && String(payload.kind ?? "text") === "text";
+    const clearedComposer = !options?.keepComposer;
+    const textSend = String(payload.kind ?? "text") === "text";
     setMessages((prev) => [...prev, optimistic]);
-    if (!options?.keepComposer) {
+    if (clearedComposer) {
       setBody("");
       bodyRef.current = "";
     }
@@ -175,12 +176,15 @@ export function ChatPanel({
         const recovery = ChatSendRecovery.afterFailure({
           composer: bodyRef.current,
           previousBody,
-          fromComposer,
+          clearedComposer,
+          textSend,
         });
-        if (!recovery.keepFailedBubble) {
-          setMessages((prev) => prev.filter((message) => message.id !== optimistic.id));
+        if (recovery.composer !== bodyRef.current) {
           setBody(recovery.composer);
           bodyRef.current = recovery.composer;
+        }
+        if (!recovery.keepFailedBubble) {
+          setMessages((prev) => prev.filter((message) => message.id !== optimistic.id));
           return;
         }
         setMessages((prev) =>
