@@ -15,8 +15,13 @@ export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (request.method === "GET" || request.method === "HEAD") {
     const response = NextResponse.next();
-    if (path.startsWith("/share") || path.startsWith("/e/") || path.startsWith("/startups")) {
+    if (path.startsWith("/share") || path.startsWith("/e/")) {
       response.headers.set("cache-control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    } else if (path === "/startups/opengraph-image" || /^\/startups\/[^/]+\/opengraph-image$/.test(path)) {
+      response.headers.set("cache-control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    } else if (path === "/startups" || path.startsWith("/startups/") || path.startsWith("/api/startups")) {
+      response.headers.set("cache-control", "private, no-store");
+      response.headers.set("vary", "Cookie");
     }
     return response;
   }

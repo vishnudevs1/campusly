@@ -15,7 +15,7 @@ const NAV = [
   { href: "/snippets", label: "Snippets", icon: "code" as const, tone: "code" as const, dot: "dot-code" },
   { href: "/news", label: "News", icon: "news" as const, tone: "news" as const, dot: "dot-news" },
   { href: "/events", label: "Events", icon: "events" as const, tone: "events" as const, dot: "dot-events" },
-  { href: "/startups", label: "Startups", icon: "startups" as const, tone: "plain" as const },
+  { href: "/startups", label: "Startups", icon: "startups" as const, tone: "startups" as const, badge: "NEW" },
   { href: "/planner", label: "My week", icon: "events" as const, tone: "plain" as const },
   { href: "/library", label: "Library books", icon: "notes" as const, tone: "notes" as const },
   { href: "/forms", label: "Forms to fill", icon: "notes" as const, tone: "plain" as const },
@@ -35,7 +35,7 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
   const router = useRouter();
   const [hub, setHub] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const chatActive = pathname.startsWith("/chat");
+  const [moreOpen, setMoreOpen] = useState(false);
 
   return (
     <div className="shell">
@@ -98,24 +98,54 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
             <Icon name="home" size={20} />
             Home
           </Link>
-          <Link href="/events" className={pathname.startsWith("/events") ? "on" : ""}>
-            <Icon name="events" size={20} tone="events" />
-            Events
+          <Link href="/notes" className={pathname.startsWith("/notes") ? "on" : ""}>
+            <Icon name="notes" size={20} tone="notes" />
+            Notes
           </Link>
-          <button className="plus" aria-label="Create" onClick={() => setHub(true)}>
-            <Icon name="plus" size={20} />
-          </button>
-          <Link href="/chat" className={chatActive ? "on" : ""}>
-            <Icon name="chat" size={20} tone="chat" />
-            Chat
+          <Link href="/startups" className={pathname.startsWith("/startups") ? "on startup-nav-on" : ""}>
+            <Icon name="startups" size={20} tone="startups" />
+            Startups
           </Link>
           <Link href="/circles" className={pathname.startsWith("/circles") ? "on" : ""}>
             <Icon name="circles" size={20} />
             Circles
           </Link>
+          <button type="button" className={moreOpen ? "on" : ""} aria-label="More" onClick={() => setMoreOpen(true)}>
+            <Icon name="more" size={20} />
+            More
+          </button>
         </nav>
       </div>
       <Mascot />
+      {moreOpen ? (
+        <div className="mobile-drawer-back" onClick={() => setMoreOpen(false)}>
+          <aside className="mobile-drawer startup-more-sheet" onClick={(event) => event.stopPropagation()}>
+            <div className="space">
+              <strong>More on Campusly</strong>
+              <button className="btn btn-ghost" aria-label="Close more" onClick={() => setMoreOpen(false)}>
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+            <Link href="/startups" className="card startup-more-item" onClick={() => setMoreOpen(false)}>
+              <Icon name="startups" size={18} tone="startups" />
+              <span>
+                <strong>VGU Startups</strong>
+                <span className="caption muted">18 student ventures · 6 hiring</span>
+              </span>
+              <span className="badge">NEW</span>
+            </Link>
+            <Link href="/events" className="startup-more-link" onClick={() => setMoreOpen(false)}>
+              Events & My week
+            </Link>
+            <Link href="/lost-found" className="startup-more-link" onClick={() => setMoreOpen(false)}>
+              Lost & Found
+            </Link>
+            <Link href="/settings" className="startup-more-link" onClick={() => setMoreOpen(false)}>
+              Profile & Settings
+            </Link>
+          </aside>
+        </div>
+      ) : null}
       {menuOpen ? (
         <div className="mobile-drawer-back" onClick={() => setMenuOpen(false)}>
           <aside className="mobile-drawer" onClick={(e) => e.stopPropagation()}>

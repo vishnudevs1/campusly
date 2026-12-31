@@ -2,9 +2,10 @@ import { test, expect, type Page } from "@playwright/test";
 
 let ipSeq = 80;
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
   ipSeq += 1;
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${(ipSeq % 200) + 1}` });
+  const subnet = testInfo.project.name === "mobile" ? "192.0.2" : "203.0.113";
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `${subnet}.${(ipSeq % 200) + 1}` });
 });
 
 async function signIn(page: Page, email: string) {
@@ -23,27 +24,73 @@ async function signOut(page: Page) {
   await page.request.post("/api/auth", { data: { action: "logout" } });
 }
 
-test("public startups directory can be browsed, searched, and filtered", async ({ page }) => {
+function expectPrivateCache(cacheControl: string | undefined) {
+  expect(cacheControl || "").toContain("private");
+  expect(cacheControl || "").toContain("no-store");
+  expect(cacheControl || "").not.toContain("public");
+}
+
+test("guests are sent to sign in before the startups directory", async ({ page }) => {
+  const guest = await page.request.get("/startups", { maxRedirects: 0 });
+  expectPrivateCache(guest.headers()["cache-control"]);
   await page.goto("/startups");
-  await expect(page.getByRole("heading", { name: "Startups" })).toBeVisible();
-  await expect(page.getByTestId("startup-featured")).toContainText("CampusKart");
-  await expect(page.getByRole("heading", { name: "AgroSense" })).toBeVisible();
-  await page.getByTestId("startup-search").getByPlaceholder("Search startups").fill("soil");
-  await page.getByRole("button", { name: "Search" }).click();
-  await expect(page.getByRole("heading", { name: "AgroSense" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "CampusKart" })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("signed-in students can browse, search, filter, and follow a startup", async ({ page }) => {
+  await signIn(page, "riya.sharma@vgu.ac.in");
+  const directory = await page.request.get("/startups");
+  expectPrivateCache(directory.headers()["cache-control"]);
+  await page.goto("/startups");
+  await expect(page.getByRole("heading", { name: "VGU Startups" })).toBeVisible();
+  await expect(page.getByTestId("startup-featured")).toContainText("KisanPulse");
+  await expect(page.getByRole("heading", { name: "ChaiRoute" })).toBeVisible();
+  await page.getByTestId("startup-search").getByPlaceholder("Search startups, founders, domains…").fill("chai");
+  await page.getByTestId("startup-search").locator("input[name=q]").press("Enter");
+  await expect(page.getByRole("heading", { name: "ChaiRoute" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "KisanPulse" })).toHaveCount(0);
   await page.goto("/startups?category=EdTech");
-  await expect(page.getByRole("heading", { name: "Notesmith" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "AgroSense" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "CodeSathi" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ChaiRoute" })).toHaveCount(0);
   await page.goto("/startups?stage=MVP");
-  await expect(page.getByRole("heading", { name: "CampusKart" })).toBeVisible();
-  await page.getByRole("heading", { name: "CampusKart" }).click();
-  await expect(page.getByRole("heading", { name: "CampusKart" })).toBeVisible();
-  await expect(page.getByTestId("startup-hiring")).toHaveAttribute("href", "https://campuskart.example/careers");
-  await expect(page.getByTestId("startup-contact")).toHaveAttribute("href", "mailto:hello@campuskart.example");
-  await expect(page.getByTestId("startup-open-roles")).toContainText("Campus rider");
-  await page.getByRole("link", { name: "Riya Sharma" }).click();
+  await expect(page.getByRole("heading", { name: "KisanPulse" })).toBeVisible();
+  await page.goto("/startups?q=FinTech");
+  await expect(page.getByTestId("startup-empty")).toContainText("No startups match");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.getByTestId("startup-featured")).toContainText("KisanPulse");
+  await page.getByTestId("startup-featured").getByRole("link", { name: "Explore venture →" }).click();
+  await expect(page).toHaveURL(/\/startups\/startup-/);
+  await expect(page.getByRole("heading", { name: "KisanPulse" })).toBeVisible();
+  await expect(page.getByTestId("startup-contact")).toHaveAttribute("href", "mailto:founders@kisanpulse.in");
+  await expect(page.getByTestId("startup-open-roles")).toContainText("Frontend Intern");
+  const follow = page.getByTestId("startup-follow");
+  if ((await follow.textContent())?.includes("Follow ·")) {
+    await follow.click();
+  }
+  await expect(follow).toContainText("Following");
+  await expect(follow).not.toContainText("· 0");
+  await page.getByRole("link", { name: /Aarav Sharma/ }).click();
   await expect(page.getByRole("heading", { name: "Riya Sharma" })).toBeVisible();
+});
+
+test("a failed startup submission keeps the entered values", async ({ page }) => {
+  await signIn(page, "riya.sharma@vgu.ac.in");
+  await page.goto("/startups/new");
+  await page.locator('input[name="name"]').fill("Keep My Startup");
+  await page.locator('input[name="oneLiner"]').fill("A campus tool for sharing lab kits.");
+  await page.locator('textarea[name="description"]').fill("Built after waiting a week for a soldering iron.");
+  await page.locator('input[name="contact"]').fill("riya.sharma@vgu.ac.in");
+  await page.locator('input[name="logo"]').setInputFiles({
+    name: "too-big.png",
+    mimeType: "image/png",
+    buffer: Buffer.alloc(2 * 1024 * 1024 + 20, 1),
+  });
+  await page.getByRole("button", { name: "Submit startup for review" }).click();
+  await expect(page.getByTestId("startup-submit-error")).toContainText("2 MB");
+  await expect(page.locator('input[name="name"]')).toHaveValue("Keep My Startup");
+  await expect(page.locator('input[name="oneLiner"]')).toHaveValue("A campus tool for sharing lab kits.");
+  await expect(page.locator('textarea[name="description"]')).toHaveValue("Built after waiting a week for a soldering iron.");
+  await expect(page.locator('input[name="contact"]')).toHaveValue("riya.sharma@vgu.ac.in");
 });
 
 test("student submits a startup and an admin approves it", async ({ page }) => {
@@ -54,30 +101,29 @@ test("student submits a startup and an admin approves it", async ({ page }) => {
   await page.locator('input[name="name"]').fill(name);
   await page.locator('input[name="oneLiner"]').fill("A campus tool for sharing lab kits.");
   await page.locator('textarea[name="description"]').fill("Built after waiting a week for a soldering iron.");
-  await page.locator('select[name="stage"]').selectOption("Prototype");
-  await page.locator('select[name="category"]').selectOption("Campus");
+  await page.getByRole("button", { name: "Campus" }).click();
+  await page.locator('input[name="founders"]').fill("Riya Sharma (B.Tech CSE '26)");
   await page.locator('input[name="contact"]').fill("riya.sharma@vgu.ac.in");
-  await page.getByLabel("We're hiring").check();
-  await page.locator('input[name="careersUrl"]').fill("https://example.com/e2e-careers");
+  await page.getByLabel("Hiring / open roles").check();
   await page.locator('input[name="roleTitle"]').fill("Lab helper");
-  await page.locator('input[name="roleLink"]').fill("https://example.com/e2e-careers/lab");
-  await page.getByRole("button", { name: "Submit for review" }).click();
-  await page.waitForURL(/\/startups\/startup-/);
-  await expect(page.getByText(/pending/i)).toBeVisible();
-  const detail = page.url();
+  await page.locator('input[name="roleApply"]').fill("riya.sharma@vgu.ac.in");
+  await page.getByRole("button", { name: "Submit startup for review" }).click();
+  await expect(page.getByTestId("startup-pending")).toContainText("Pending review");
   await signOut(page);
 
+  await signIn(page, "riya.sharma@vgu.ac.in");
   await page.goto("/startups");
   await expect(page.getByRole("heading", { name })).toHaveCount(0);
+  await signOut(page);
 
   await signIn(page, "alok.kumar@vgu.ac.in");
+  await page.goto("/admin/startups");
+  const review = page.getByTestId("startup-review");
+  await page.getByRole("button", { name: new RegExp(name) }).click();
+  await expect(review.getByRole("heading", { name })).toBeVisible();
+  await review.getByRole("button", { name: "Approve & publish" }).click();
   await page.goto("/startups");
-  const queue = page.getByTestId("approval-queue");
-  await expect(queue).toContainText(name);
-  await queue.getByRole("button", { name: "Approve" }).first().click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
-  await page.goto(detail);
-  await expect(page.getByRole("heading", { name })).toBeVisible();
-  await expect(page.getByTestId("startup-hiring")).toHaveAttribute("href", "https://example.com/e2e-careers");
+  await page.getByRole("heading", { name }).click();
   await expect(page.getByTestId("startup-open-roles")).toContainText("Lab helper");
 });

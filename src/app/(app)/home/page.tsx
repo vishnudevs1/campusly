@@ -3,6 +3,8 @@ import { APP_SAMPLE_LABEL } from "@/brand";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Icon } from "@/components/Icon";
 import { TodayCircleCard } from "@/components/notes/TodayCircleCard";
+import { StartupsSpotlight } from "@/components/StartupsSpotlight";
+import { StartupCatalog } from "@/lib/startups";
 import { sql } from "@/lib/db";
 import { timeAgo } from "@/lib/format";
 import { lostFoundEnabled, plannerEnabled } from "@/lib/flags";
@@ -90,6 +92,9 @@ export default async function HomePage() {
         [user.id],
       )
     : [];
+  const startups = await StartupCatalog.list({}, user?.id);
+  const featuredStartup = startups.find((item) => item.featured) ?? startups[0] ?? null;
+  const hiringStartups = startups.filter((item) => item.hiring).length;
   const foundNear = lostFoundEnabled()
     ? await sql<{ id: string; item: string; place: string }>(
         `select id, item, place from lost_found_items
@@ -163,6 +168,7 @@ export default async function HomePage() {
             ))}
           </section>
         ) : null}
+        <StartupsSpotlight featured={featuredStartup} hiringCount={hiringStartups} total={startups.length} />
         {lostFoundEnabled() ? (
           <section className="card lost-found-identity" data-testid="lost-found-tile">
             <div className="eyebrow">Found near you</div>

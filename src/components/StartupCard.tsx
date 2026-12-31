@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { StartupCatalog, StartupLinks, type StartupRecord } from "@/lib/startups";
+import { StartupCatalog, type StartupRecord } from "@/lib/startups";
 
 export function StartupLogo({
   startup,
-  size = 56,
+  size = 48,
 }: {
   startup: Pick<StartupRecord, "name" | "logo_upload_id">;
   size?: number;
@@ -28,46 +28,53 @@ export function StartupLogo({
   );
 }
 
-export function StartupHiringLink({ startup }: { startup: Pick<StartupRecord, "hiring" | "careers_url" | "name"> }) {
-  const href = StartupLinks.hiringHref(startup);
-  if (!href) return null;
-  return (
-    <a className="chip chip-on startup-hiring" href={href} target="_blank" rel="noreferrer" data-testid="startup-hiring">
-      We&apos;re hiring
-    </a>
-  );
-}
-
-export function StartupCard({
-  startup,
-  featured = false,
-}: {
-  startup: StartupRecord;
-  featured?: boolean;
-}) {
+export function StartupCard({ startup, featured = false }: { startup: StartupRecord; featured?: boolean }) {
+  const founder = startup.members.find((member) => member.isFounder) ?? startup.members[0];
+  const openRoles = startup.roles.filter((role) => role.isOpen).length;
   return (
     <article className={`card startup-card${featured ? " startup-featured" : ""}`} data-testid={featured ? "startup-featured" : "startup-card"}>
+      {featured ? (
+        <div className="space">
+          <span className="caption startup-kicker">FEATURED · VGU INCUBATION</span>
+          {startup.hiring ? <span className="chip startup-hiring-chip">Hiring · {openRoles} roles</span> : null}
+        </div>
+      ) : null}
       <div className="startup-card-main">
-        <StartupLogo startup={startup} size={featured ? 72 : 56} />
+        <StartupLogo startup={startup} size={featured ? 56 : 44} />
         <div className="startup-card-copy">
-          {featured ? <span className="tag tag-startup">FEATURED · {startup.category.toUpperCase()}</span> : null}
-          <Link href={`/startups/${startup.id}`}>
-            <h2 className={featured ? "h2" : "h3"}>{startup.name}</h2>
-          </Link>
+          <div className="space">
+            <Link href={StartupCatalog.href(startup)}>
+              <h2 className={featured ? "h2" : "h3"}>{startup.name}</h2>
+            </Link>
+            {!featured && startup.hiring ? <span className="chip startup-hiring-chip">Hiring · {openRoles || 1}</span> : null}
+          </div>
+          {featured && founder ? (
+            <div className="caption muted">
+              {founder.name} · {founder.batch}
+            </div>
+          ) : null}
           <p className="secondary">{startup.one_liner}</p>
           <div className="row startup-meta">
+            {!featured && founder ? (
+              <span className="caption muted">
+                {founder.name} · {founder.batch}
+              </span>
+            ) : null}
             <span className="chip">{startup.stage}</span>
-            {!featured ? <span className="chip">{startup.category}</span> : null}
-            {startup.hiring ? <span className="chip">Hiring</span> : null}
+            <span className="chip">{startup.category}</span>
           </div>
         </div>
       </div>
-      <div className="startup-card-actions">
-        <StartupHiringLink startup={startup} />
-        <Link href={`/startups/${startup.id}`} className="caption">
-          View startup →
-        </Link>
-      </div>
+      {featured ? (
+        <div className="startup-card-actions">
+          <span className="caption muted">
+            {startup.followers_count} followers · {startup.members.length} team
+          </span>
+          <Link href={StartupCatalog.href(startup)} className="btn btn-primary">
+            Explore venture →
+          </Link>
+        </div>
+      ) : null}
     </article>
   );
 }

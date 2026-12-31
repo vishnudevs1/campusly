@@ -659,6 +659,31 @@ describe("api endpoints", () => {
     expect(listedBody.badge).toBe(true);
   });
 
+  it("does not publicly cache signed-in startup pages or the listing API", async () => {
+    const guestPage = await api("/startups", { redirect: "manual" });
+    expect(guestPage.headers.get("cache-control") || "").toContain("private");
+    expect(guestPage.headers.get("cache-control") || "").toContain("no-store");
+    expect(guestPage.headers.get("cache-control") || "").not.toContain("s-maxage");
+    const guestApi = await api("/api/startups");
+    expect(guestApi.status).toBe(401);
+    expect(guestApi.headers.get("cache-control") || "").toContain("no-store");
+    const cookie = await signIn("riya.sharma@vgu.ac.in");
+    const page = await api("/startups", {}, cookie);
+    expect(page.status).toBe(200);
+    expect(page.headers.get("cache-control") || "").toContain("private");
+    expect(page.headers.get("cache-control") || "").toContain("no-store");
+    expect(page.headers.get("vary") || "").toMatch(/cookie/i);
+    const listed = await api("/api/startups", {}, cookie);
+    expect(listed.status).toBe(200);
+    expect(listed.headers.get("cache-control") || "").toContain("private");
+    expect(listed.headers.get("cache-control") || "").toContain("no-store");
+    expect(listed.headers.get("vary") || "").toMatch(/cookie/i);
+    const form = await api("/startups/new", {}, cookie);
+    expect(form.status).toBe(200);
+    expect(form.headers.get("cache-control") || "").toContain("no-store");
+    expect(await form.text()).toContain("riya.sharma@vgu.ac.in");
+  });
+
   it("serves cached public share pages and a push public key", async () => {
     const share = await api("/share/notes/note-dp-trees");
     expect(share.status).toBe(200);

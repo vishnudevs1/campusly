@@ -55,7 +55,7 @@ export type IconName =
   | "deadline"
   | "startups";
 
-export type IconTone = "notes" | "code" | "news" | "events" | "chat" | "plain";
+export type IconTone = "notes" | "code" | "news" | "events" | "chat" | "startups" | "plain";
 
 const TONE: Record<IconTone, string> = {
   notes: "var(--lilac)",
@@ -63,6 +63,7 @@ const TONE: Record<IconTone, string> = {
   news: "var(--sky)",
   events: "var(--coral)",
   chat: "var(--sun)",
+  startups: "var(--color-identity-startups)",
   plain: "currentColor",
 };
 
@@ -152,7 +153,7 @@ export function GlassTile({
   tone: IconTone;
   size?: number;
 }) {
-  const hue = tone === "plain" ? "lilac" : tone === "notes" ? "lilac" : tone === "code" ? "lime" : tone === "news" ? "sky" : tone === "events" ? "coral" : "sun";
+  const hue = tone === "plain" || tone === "startups" ? "sun" : tone === "notes" ? "lilac" : tone === "code" ? "lime" : tone === "news" ? "sky" : tone === "events" ? "coral" : "sun";
   return (
     <span className="glass-tile glass-tile-compact" data-hue={hue} data-icon={name}>
       <Icon name={name} size={Math.max(size, 24)} tone={tone} />

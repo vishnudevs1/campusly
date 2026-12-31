@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { canApproveContent } from "./content-approval";
 import { sql, sqlAs } from "./db";
 import type { CampusUser } from "./session";
 import {
@@ -7,31 +6,39 @@ import {
   STARTUP_STAGES,
   type StartupCategory,
   type StartupStage,
+  type StartupStatus,
 } from "./startup-options";
 
 export { STARTUP_CATEGORIES, STARTUP_STAGES };
-export type { StartupCategory, StartupStage };
-export type StartupApprovalStatus = "pending" | "approved" | "rejected";
+export type { StartupCategory, StartupStage, StartupStatus };
 
-export type StartupFounder = {
+export type StartupMember = {
+  id: string;
   name: string;
+  role: string;
+  batch: string;
+  isFounder: boolean;
   userId: string | null;
 };
 
-export type StartupSocials = {
-  instagram?: string;
-  linkedin?: string;
-  x?: string;
-  github?: string;
+export type StartupRole = {
+  id: string;
+  title: string;
+  commitment: string;
+  compensation: string;
+  applyUrlOrEmail: string;
+  isOpen: boolean;
 };
 
-export type StartupRole = {
-  title: string;
-  link: string;
+export type StartupUpdate = {
+  id: string;
+  happenedOn: string;
+  body: string;
 };
 
 export type StartupRecord = {
   id: string;
+  slug: string;
   college_id: string;
   submitter_id: string;
   name: string;
@@ -40,25 +47,30 @@ export type StartupRecord = {
   stage: string;
   category: string;
   website: string | null;
-  socials: StartupSocials;
-  founders: StartupFounder[];
+  contact: string;
+  contact_email: string | null;
   hiring: boolean;
   careers_url: string | null;
-  contact: string;
-  open_roles: StartupRole[];
   logo_upload_id: string | null;
   featured: boolean;
+  founded_year: number | null;
+  followers_count: number;
+  reviewer_note: string | null;
   approval_status: string;
   hidden: boolean;
   deleted_at: string | null;
   created_at: string;
+  members: StartupMember[];
+  roles: StartupRole[];
+  updates: StartupUpdate[];
+  following?: boolean;
 };
 
 const optionalUrl = z
   .string()
   .trim()
   .max(300)
-  .refine((value) => value === "" || StartupLinks.isHttpUrl(value), "Enter a valid http(s) link");
+  .refine((value) => value === "" || StartupLinks.isHttpUrl(value), "Website URL must start with https://");
 
 export class StartupLinks {
   static isHttpUrl(value: string): boolean {
@@ -89,82 +101,61 @@ export class StartupLinks {
     return trimmed ? trimmed : null;
   }
 
-  static hiringHref(startup: Pick<StartupRecord, "hiring" | "careers_url">): string | null {
-    if (!startup.hiring) return null;
-    return StartupLinks.clean(startup.careers_url);
+  static slugify(name: string): string {
+    return name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 60) || "startup";
   }
 }
 
 export class StartupInput {
-  static founderSchema = z.object({
-    name: z.string().trim().min(2).max(80),
-    email: z.string().trim().email().optional().or(z.literal("")),
-  });
-
   static roleSchema = z.object({
     title: z.string().trim().min(2).max(80),
-    link: z
+    commitment: z.string().trim().max(40).optional().default(""),
+    compensation: z.string().trim().max(80).optional().default(""),
+    applyUrlOrEmail: z
       .string()
       .trim()
       .max(300)
-      .refine((value) => StartupLinks.isHttpUrl(value), "Each open role needs an http(s) link"),
+      .refine((value) => StartupLinks.isContact(value), "Apply URL or founder email is required"),
   });
 
-  static schema = z
-    .object({
-      name: z.string().trim().min(2).max(80),
-      oneLiner: z.string().trim().min(8).max(140),
-      description: z.string().trim().max(2000).optional().default(""),
-      stage: z.enum(STARTUP_STAGES),
-      category: z.enum(STARTUP_CATEGORIES),
-      website: optionalUrl.optional().default(""),
-      instagram: optionalUrl.optional().default(""),
-      linkedin: optionalUrl.optional().default(""),
-      x: optionalUrl.optional().default(""),
-      github: optionalUrl.optional().default(""),
-      hiring: z.boolean().optional().default(false),
-      careersUrl: optionalUrl.optional().default(""),
-      contact: z
-        .string()
-        .trim()
-        .min(3)
-        .max(300)
-        .refine((value) => StartupLinks.isContact(value), "Contact must be an email or http(s) link"),
-      founders: z.array(StartupInput.founderSchema).min(1).max(8),
-      openRoles: z.array(StartupInput.roleSchema).max(12).optional().default([]),
-    })
-    .superRefine((value, ctx) => {
-      if (value.hiring && !StartupLinks.clean(value.careersUrl)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["careersUrl"],
-          message: "Add a careers or apply link when the startup is hiring",
-        });
-      }
-    });
+  static schema = z.object({
+    name: z.string().trim().min(2).max(80),
+    oneLiner: z.string().trim().min(8).max(90),
+    description: z.string().trim().min(8).max(2000),
+    stage: z.enum(STARTUP_STAGES),
+    category: z.enum(STARTUP_CATEGORIES),
+    website: optionalUrl.optional().default(""),
+    contact: z
+      .string()
+      .trim()
+      .min(3)
+      .max(300)
+      .refine((value) => StartupLinks.isContact(value), "Contact must be an email or https:// link"),
+    foundedYear: z.coerce.number().int().min(2018).max(2030).optional(),
+    hiring: z.boolean().optional().default(false),
+    founders: z.string().trim().min(2).max(240),
+    openRoles: z.array(StartupInput.roleSchema).max(8).optional().default([]),
+  });
 
   static parse(raw: unknown) {
     return StartupInput.schema.safeParse(raw);
   }
 
   static fromForm(form: FormData) {
-    const founders: Array<{ name: string; email?: string }> = [];
-    const names = form.getAll("founderName").map((value) => String(value));
-    const emails = form.getAll("founderEmail").map((value) => String(value));
-    for (let i = 0; i < names.length; i += 1) {
-      const name = names[i]?.trim() ?? "";
-      if (!name) continue;
-      founders.push({ name, email: emails[i]?.trim() || "" });
-    }
-    const openRoles: Array<{ title: string; link: string }> = [];
+    const openRoles: Array<{ title: string; commitment: string; compensation: string; applyUrlOrEmail: string }> = [];
     const titles = form.getAll("roleTitle").map((value) => String(value));
-    const roleLinks = form.getAll("roleLink").map((value) => String(value));
+    const applies = form.getAll("roleApply").map((value) => String(value));
     for (let i = 0; i < titles.length; i += 1) {
       const title = titles[i]?.trim() ?? "";
-      const link = roleLinks[i]?.trim() ?? "";
-      if (!title && !link) continue;
-      openRoles.push({ title, link });
+      const applyUrlOrEmail = applies[i]?.trim() ?? "";
+      if (!title && !applyUrlOrEmail) continue;
+      openRoles.push({ title, commitment: "", compensation: "", applyUrlOrEmail });
     }
+    const hiring = String(form.get("hiring") ?? "") === "on" || String(form.get("hiring") ?? "") === "true";
     return StartupInput.parse({
       name: String(form.get("name") ?? ""),
       oneLiner: String(form.get("oneLiner") ?? ""),
@@ -172,35 +163,32 @@ export class StartupInput {
       stage: String(form.get("stage") ?? ""),
       category: String(form.get("category") ?? ""),
       website: String(form.get("website") ?? ""),
-      instagram: String(form.get("instagram") ?? ""),
-      linkedin: String(form.get("linkedin") ?? ""),
-      x: String(form.get("x") ?? ""),
-      github: String(form.get("github") ?? ""),
-      hiring: String(form.get("hiring") ?? "") === "on" || String(form.get("hiring") ?? "") === "true",
-      careersUrl: String(form.get("careersUrl") ?? ""),
       contact: String(form.get("contact") ?? ""),
-      founders,
-      openRoles,
+      foundedYear: String(form.get("foundedYear") ?? "") || undefined,
+      hiring,
+      founders: String(form.get("founders") ?? ""),
+      openRoles: hiring ? openRoles : [],
     });
   }
 }
 
 export class StartupApproval {
-  static async canDecide(user: CampusUser | null): Promise<boolean> {
-    return canApproveContent(user);
+  static canReview(user: Pick<CampusUser, "role"> | null): boolean {
+    return user?.role === "admin";
   }
 
   static canFeature(user: Pick<CampusUser, "role"> | null): boolean {
     return user?.role === "admin";
   }
 
-  static async initialStatus(user: CampusUser): Promise<StartupApprovalStatus> {
-    return (await StartupApproval.canDecide(user)) ? "approved" : "pending";
+  static initialStatus(): StartupStatus {
+    return "pending";
   }
 
-  static nextStatus(action: string): StartupApprovalStatus | null {
+  static nextStatus(action: string): StartupStatus | null {
     if (action === "approve") return "approved";
     if (action === "reject") return "rejected";
+    if (action === "request_changes") return "changes_requested";
     return null;
   }
 
@@ -211,159 +199,192 @@ export class StartupApproval {
   static canView(
     startup: Pick<StartupRecord, "approval_status" | "deleted_at" | "hidden" | "submitter_id">,
     viewer: CampusUser | null,
-    canDecide: boolean,
   ): boolean {
-    if (StartupApproval.isPublic(startup)) return true;
     if (!viewer) return false;
-    return viewer.id === startup.submitter_id || canDecide || viewer.role === "admin";
+    if (StartupApproval.isPublic(startup)) return true;
+    return viewer.id === startup.submitter_id || viewer.role === "admin";
+  }
+
+  static canEdit(
+    startup: Pick<StartupRecord, "submitter_id" | "approval_status">,
+    viewer: CampusUser | null,
+  ): boolean {
+    if (!viewer) return false;
+    if (viewer.role === "admin") return true;
+    return viewer.id === startup.submitter_id && startup.approval_status !== "approved";
   }
 }
 
-export class StartupFounders {
-  static profileHref(founder: StartupFounder, viewerId?: string | null): string | null {
-    if (!founder.userId) return null;
-    if (viewerId && founder.userId === viewerId) return "/profile";
-    return `/people/${founder.userId}`;
+export class StartupMembers {
+  static parseFounders(raw: string, submitter: CampusUser): Array<{ name: string; batch: string; userId: string | null }> {
+    return raw
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .slice(0, 8)
+      .map((part) => {
+        const match = part.match(/^(.*?)\s*\((.*)\)\s*$/);
+        const name = (match?.[1] ?? part).trim();
+        const batch = (match?.[2] ?? "").trim();
+        const userId = name.toLowerCase() === submitter.name.trim().toLowerCase() ? submitter.id : null;
+        return { name, batch, userId };
+      });
   }
 
-  static async resolve(
-    founders: Array<{ name: string; email?: string }>,
-    submitter: CampusUser,
-  ): Promise<StartupFounder[]> {
-    const resolved: StartupFounder[] = [];
-    for (const founder of founders) {
-      const email = (founder.email ?? "").trim().toLowerCase();
-      let userId: string | null = null;
-      if (email) {
-        const rows = await sqlAs<{ id: string; name: string }>(
-          { id: "system", role: "admin" },
-          "select id, name from users where lower(email) = $1 limit 1",
-          [email],
-        );
-        userId = rows[0]?.id ?? null;
-      } else if (founder.name.trim().toLowerCase() === submitter.name.trim().toLowerCase()) {
-        userId = submitter.id;
-      }
-      resolved.push({ name: founder.name.trim(), userId });
-    }
-    if (!resolved.some((founder) => founder.userId === submitter.id)) {
-      resolved.unshift({ name: submitter.name, userId: submitter.id });
-    }
-    return resolved.slice(0, 8);
+  static profileHref(member: StartupMember, viewerId?: string | null): string | null {
+    if (!member.userId) return null;
+    if (viewerId && member.userId === viewerId) return "/profile";
+    return `/people/${member.userId}`;
   }
 }
 
 export class StartupCatalog {
-  static asJson(value: unknown): unknown {
-    if (typeof value !== "string") return value;
-    try {
-      return JSON.parse(value) as unknown;
-    } catch {
-      return value;
-    }
+  static href(startup: Pick<StartupRecord, "id">): string {
+    return `/startups/${startup.id}`;
   }
 
-  static parseFounders(value: unknown): StartupFounder[] {
-    const parsed = StartupCatalog.asJson(value);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((item) => {
-        if (!item || typeof item !== "object") return null;
-        const row = item as { name?: unknown; userId?: unknown };
-        const name = typeof row.name === "string" ? row.name : "";
-        if (!name) return null;
-        return { name, userId: typeof row.userId === "string" ? row.userId : null };
-      })
-      .filter((item): item is StartupFounder => Boolean(item));
+  static logoUrl(startup: Pick<StartupRecord, "logo_upload_id">): string | null {
+    return startup.logo_upload_id ? `/api/files/${startup.logo_upload_id}` : null;
   }
 
-  static parseSocials(value: unknown): StartupSocials {
-    const parsed = StartupCatalog.asJson(value);
-    if (!parsed || typeof parsed !== "object") return {};
-    const row = parsed as Record<string, unknown>;
-    const socials: StartupSocials = {};
-    for (const key of ["instagram", "linkedin", "x", "github"] as const) {
-      if (typeof row[key] === "string" && row[key]) socials[key] = row[key] as string;
-    }
-    return socials;
+  static async attach(rows: Record<string, unknown>[], viewerId?: string | null): Promise<StartupRecord[]> {
+    if (rows.length === 0) return [];
+    const ids = rows.map((row) => String(row.id));
+    const members = await sql<Record<string, unknown>>(
+      `select * from startup_members where startup_id = any($1::text[]) order by sort_order, name`,
+      [ids],
+    );
+    const roles = await sql<Record<string, unknown>>(
+      `select * from startup_roles where startup_id = any($1::text[]) order by sort_order, title`,
+      [ids],
+    );
+    const updates = await sql<Record<string, unknown>>(
+      `select * from startup_updates where startup_id = any($1::text[]) order by happened_on desc, created_at desc`,
+      [ids],
+    );
+    const follows = viewerId
+      ? await sql<{ startup_id: string }>(
+          `select startup_id from startup_follows where user_id = $1 and startup_id = any($2::text[])`,
+          [viewerId, ids],
+        )
+      : [];
+    const following = new Set(follows.map((row) => row.startup_id));
+    return rows.map((row) => {
+      const id = String(row.id);
+      return {
+        ...(row as unknown as StartupRecord),
+        slug: String(row.slug || row.id),
+        hiring: Boolean(row.hiring),
+        featured: Boolean(row.featured),
+        followers_count: Number(row.followers_count ?? 0),
+        founded_year: row.founded_year == null ? null : Number(row.founded_year),
+        members: members
+          .filter((member) => member.startup_id === id)
+          .map((member) => ({
+            id: String(member.id),
+            name: String(member.name),
+            role: String(member.role ?? "Co-founder"),
+            batch: String(member.batch ?? ""),
+            isFounder: Boolean(member.is_founder),
+            userId: typeof member.user_id === "string" ? member.user_id : null,
+          })),
+        roles: roles
+          .filter((role) => role.startup_id === id)
+          .map((role) => ({
+            id: String(role.id),
+            title: String(role.title),
+            commitment: String(role.commitment ?? ""),
+            compensation: String(role.compensation ?? ""),
+            applyUrlOrEmail: String(role.apply_url_or_email ?? ""),
+            isOpen: Boolean(role.is_open),
+          })),
+        updates: updates
+          .filter((update) => update.startup_id === id)
+          .map((update) => ({
+            id: String(update.id),
+            happenedOn: String(update.happened_on),
+            body: String(update.body),
+          })),
+        following: following.has(id),
+      };
+    });
   }
 
-  static parseRoles(value: unknown): StartupRole[] {
-    const parsed = StartupCatalog.asJson(value);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((item) => {
-        if (!item || typeof item !== "object") return null;
-        const row = item as { title?: unknown; link?: unknown };
-        const title = typeof row.title === "string" ? row.title : "";
-        const link = typeof row.link === "string" ? row.link : "";
-        if (!title || !StartupLinks.isHttpUrl(link)) return null;
-        return { title, link };
-      })
-      .filter((item): item is StartupRole => Boolean(item));
-  }
-
-  static hydrate(row: Record<string, unknown>): StartupRecord {
-    return {
-      ...(row as unknown as StartupRecord),
-      founders: StartupCatalog.parseFounders(row.founders),
-      socials: StartupCatalog.parseSocials(row.socials),
-      open_roles: StartupCatalog.parseRoles(row.open_roles),
-      hiring: Boolean(row.hiring),
-      featured: Boolean(row.featured),
-      careers_url: typeof row.careers_url === "string" ? row.careers_url : null,
-      contact: typeof row.contact === "string" ? row.contact : "",
-    };
-  }
-
-  static async list(filters: { q?: string; category?: string; stage?: string } = {}): Promise<StartupRecord[]> {
+  static async list(
+    filters: { q?: string; category?: string; stage?: string; hiring?: boolean } = {},
+    viewerId?: string | null,
+  ): Promise<StartupRecord[]> {
     const q = (filters.q ?? "").trim();
     const category = STARTUP_CATEGORIES.includes(filters.category as StartupCategory) ? filters.category! : "";
     const stage = STARTUP_STAGES.includes(filters.stage as StartupStage) ? filters.stage! : "";
+    const hiring = Boolean(filters.hiring);
     const rows = await sql<Record<string, unknown>>(
       `select * from startups
        where college_id = 'col-vgu' and approval_status = 'approved' and deleted_at is null and hidden = false
          and ($1 = '' or category = $1)
          and ($2 = '' or stage = $2)
-         and ($3 = '' or name ilike $4 or one_liner ilike $4 or description ilike $4)
+         and ($3 = false or hiring = true)
+         and ($4 = '' or name ilike $5 or one_liner ilike $5 or description ilike $5 or category ilike $5)
        order by featured desc, created_at desc`,
-      [category, stage, q, `%${q}%`],
+      [category, stage, hiring, q, `%${q}%`],
     );
-    return rows.map((row) => StartupCatalog.hydrate(row));
+    return StartupCatalog.attach(rows, viewerId);
   }
 
-  static async get(id: string): Promise<StartupRecord | null> {
+  static async get(idOrSlug: string, viewerId?: string | null): Promise<StartupRecord | null> {
     const rows = await sqlAs<Record<string, unknown>>(
       { id: "system", role: "admin" },
-      "select * from startups where id = $1 and deleted_at is null",
-      [id],
+      "select * from startups where (id = $1 or slug = $1) and deleted_at is null",
+      [idOrSlug],
     );
-    return rows[0] ? StartupCatalog.hydrate(rows[0]) : null;
+    if (!rows[0]) return null;
+    const [startup] = await StartupCatalog.attach(rows, viewerId);
+    return startup ?? null;
   }
 
-  static async pending(): Promise<Array<StartupRecord & { submitter: string }>> {
+  static async byStatus(status: string): Promise<StartupRecord[]> {
     const rows = await sqlAs<Record<string, unknown>>(
       { id: "system", role: "admin" },
-      `select s.*, u.name as submitter
-       from startups s join users u on u.id = s.submitter_id
-       where s.college_id = 'col-vgu' and s.approval_status = 'pending' and s.deleted_at is null and s.hidden = false
-       order by s.created_at desc limit 20`,
+      `select * from startups
+       where college_id = 'col-vgu' and approval_status = $1 and deleted_at is null
+       order by created_at desc limit 40`,
+      [status],
     );
-    return rows.map((row) => ({ ...StartupCatalog.hydrate(row), submitter: String(row.submitter ?? "") }));
+    return StartupCatalog.attach(rows);
   }
 
   static async forFounder(userId: string): Promise<StartupRecord[]> {
     const rows = await sql<Record<string, unknown>>(
-      `select * from startups
-       where college_id = 'col-vgu' and approval_status = 'approved' and deleted_at is null and hidden = false
-         and founders @> $1::jsonb
-       order by featured desc, created_at desc`,
-      [JSON.stringify([{ userId }])],
+      `select s.* from startups s
+       join startup_members m on m.startup_id = s.id
+       where m.user_id = $1 and s.approval_status = 'approved' and s.deleted_at is null and s.hidden = false
+       order by s.created_at desc`,
+      [userId],
     );
-    return rows.map((row) => StartupCatalog.hydrate(row));
+    return StartupCatalog.attach(rows, userId);
   }
 
-  static logoUrl(startup: Pick<StartupRecord, "logo_upload_id">): string | null {
-    return startup.logo_upload_id ? `/api/files/${startup.logo_upload_id}` : null;
+  static async hiringCount(): Promise<number> {
+    const rows = await sql<{ n: string }>(
+      `select count(*)::text as n from startups
+       where college_id = 'col-vgu' and approval_status = 'approved' and hiring = true
+         and deleted_at is null and hidden = false`,
+    );
+    return Number(rows[0]?.n ?? 0);
+  }
+
+  static async uniqueSlug(name: string, excludeId?: string): Promise<string> {
+    const base = StartupLinks.slugify(name);
+    let slug = base;
+    for (let i = 2; i < 50; i += 1) {
+      const rows = await sqlAs<{ id: string }>(
+        { id: "system", role: "admin" },
+        "select id from startups where slug = $1 and ($2 = '' or id <> $2) limit 1",
+        [slug, excludeId ?? ""],
+      );
+      if (!rows[0]) return slug;
+      slug = `${base}-${i}`;
+    }
+    return `${base}-${crypto.randomUUID().slice(0, 6)}`;
   }
 }

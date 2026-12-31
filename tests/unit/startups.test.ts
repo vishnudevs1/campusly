@@ -1,101 +1,96 @@
 import { describe, expect, it } from "vitest";
-import {
-  StartupApproval,
-  StartupInput,
-  StartupLinks,
-} from "@/lib/startups";
+import { StartupApproval, StartupInput, StartupLinks, StartupMembers } from "@/lib/startups";
 
 const valid = {
-  name: "CampusKart",
-  oneLiner: "Hostel deliveries from campus stores.",
-  description: "Snacks and printouts to the hostel gate.",
+  name: "MedSlot",
+  oneLiner: "Zero-wait clinic appointment booking for Jaipur clinics",
+  description: "Live queue tokens and WhatsApp reminders for neighbourhood clinics.",
   stage: "MVP",
-  category: "Consumer",
-  website: "https://campuskart.example",
-  instagram: "",
-  linkedin: "",
-  x: "",
-  github: "",
+  category: "HealthTech",
+  website: "https://medslot.example",
+  contact: "founders@medslot.example",
   hiring: false,
-  careersUrl: "",
-  contact: "hello@campuskart.example",
-  founders: [{ name: "Riya Sharma", email: "riya.sharma@vgu.ac.in" }],
+  founders: "Ishaan Jain (B.Tech CSE '26)",
   openRoles: [],
 };
 
 describe("startup validation", () => {
   it("accepts a complete student submission", () => {
-    const parsed = StartupInput.parse(valid);
-    expect(parsed.success).toBe(true);
+    expect(StartupInput.parse(valid).success).toBe(true);
   });
 
-  it("rejects a short name or one-liner", () => {
-    expect(StartupInput.parse({ ...valid, name: "A" }).success).toBe(false);
-    expect(StartupInput.parse({ ...valid, oneLiner: "Short" }).success).toBe(false);
+  it("rejects a one-liner longer than 90 characters", () => {
+    expect(StartupInput.parse({ ...valid, oneLiner: "x".repeat(91) }).success).toBe(false);
   });
 
-  it("rejects unknown stages and categories", () => {
-    expect(StartupInput.parse({ ...valid, stage: "Unicorn" }).success).toBe(false);
-    expect(StartupInput.parse({ ...valid, category: "Crypto" }).success).toBe(false);
+  it("rejects unknown stages and domains", () => {
+    expect(StartupInput.parse({ ...valid, stage: "Prototype" }).success).toBe(false);
+    expect(StartupInput.parse({ ...valid, category: "Consumer" }).success).toBe(false);
   });
 
   it("requires a contact email or http(s) link", () => {
     expect(StartupInput.parse({ ...valid, contact: "not-a-contact" }).success).toBe(false);
-    expect(StartupInput.parse({ ...valid, contact: "https://campuskart.example/hello" }).success).toBe(true);
-    expect(StartupLinks.contactHref("hello@campuskart.example")).toBe("mailto:hello@campuskart.example");
+    expect(StartupLinks.contactHref("founders@medslot.example")).toBe("mailto:founders@medslot.example");
   });
 
-  it("requires a careers URL when hiring and hides it otherwise", () => {
-    expect(StartupInput.parse({ ...valid, hiring: true, careersUrl: "" }).success).toBe(false);
-    expect(StartupInput.parse({ ...valid, hiring: true, careersUrl: "https://campuskart.example/careers" }).success).toBe(true);
-    expect(StartupLinks.hiringHref({ hiring: false, careers_url: "https://campuskart.example/careers" })).toBeNull();
-    expect(StartupLinks.hiringHref({ hiring: true, careers_url: "https://campuskart.example/careers" })).toBe(
-      "https://campuskart.example/careers",
-    );
-  });
-
-  it("accepts optional open roles with titles and links", () => {
+  it("accepts open roles with an apply URL or founder email", () => {
     expect(
       StartupInput.parse({
         ...valid,
         hiring: true,
-        careersUrl: "https://campuskart.example/careers",
-        openRoles: [{ title: "Campus rider", link: "https://campuskart.example/careers/rider" }],
+        openRoles: [{ title: "UI/UX Designer", applyUrlOrEmail: "founders@medslot.example" }],
       }).success,
     ).toBe(true);
     expect(
       StartupInput.parse({
         ...valid,
         hiring: true,
-        careersUrl: "https://campuskart.example/careers",
-        openRoles: [{ title: "Campus rider", link: "not-a-link" }],
+        openRoles: [{ title: "UI/UX Designer", applyUrlOrEmail: "not-a-link" }],
       }).success,
     ).toBe(false);
+  });
+
+  it("parses founders with a VGU batch", () => {
+    const members = StartupMembers.parseFounders("Ishaan Jain (B.Tech CSE '26), Riya Sen (MBA '26)", {
+      id: "u-riya",
+      name: "Riya Sen",
+    } as never);
+    expect(members[0]?.batch).toBe("B.Tech CSE '26");
+    expect(members[1]?.userId).toBe("u-riya");
+  });
+
+  it("builds a slug from the startup name", () => {
+    expect(StartupLinks.slugify("KisanPulse")).toBe("kisanpulse");
+    expect(StartupLinks.slugify("JaipurCraft AI")).toBe("jaipurcraft-ai");
   });
 });
 
 describe("startup approval rules", () => {
-  it("lets a moderator approve or reject and maps the next status", () => {
+  it("maps review actions including request changes", () => {
     expect(StartupApproval.nextStatus("approve")).toBe("approved");
     expect(StartupApproval.nextStatus("reject")).toBe("rejected");
+    expect(StartupApproval.nextStatus("request_changes")).toBe("changes_requested");
     expect(StartupApproval.nextStatus("feature")).toBeNull();
   });
 
-  it("only lets admins set the featured slot", () => {
+  it("only lets admins review and feature startups", () => {
+    expect(StartupApproval.canReview({ role: "admin" })).toBe(true);
+    expect(StartupApproval.canReview({ role: "class_rep" })).toBe(false);
     expect(StartupApproval.canFeature({ role: "admin" })).toBe(true);
-    expect(StartupApproval.canFeature({ role: "class_rep" })).toBe(false);
     expect(StartupApproval.canFeature({ role: "student" })).toBe(false);
-    expect(StartupApproval.canFeature(null)).toBe(false);
   });
 
-  it("keeps pending startups off the public directory", () => {
+  it("keeps pending startups off the directory and gates guests", () => {
     const pending = { approval_status: "pending", deleted_at: null, hidden: false, submitter_id: "u-riya" };
     expect(StartupApproval.isPublic(pending)).toBe(false);
-    expect(StartupApproval.canView(pending, null, false)).toBe(false);
-    expect(StartupApproval.canView(pending, { id: "u-riya" } as never, false)).toBe(true);
-    expect(StartupApproval.canView(pending, { id: "u-alok" } as never, true)).toBe(true);
-    expect(
-      StartupApproval.isPublic({ approval_status: "approved", deleted_at: null, hidden: false }),
-    ).toBe(true);
+    expect(StartupApproval.canView(pending, null)).toBe(false);
+    expect(StartupApproval.canView(pending, { id: "u-riya" } as never)).toBe(true);
+    expect(StartupApproval.canView(pending, { id: "u-alok", role: "admin" } as never)).toBe(true);
+    expect(StartupApproval.isPublic({ approval_status: "approved", deleted_at: null, hidden: false })).toBe(true);
+  });
+
+  it("lets a submitter edit only before approval", () => {
+    expect(StartupApproval.canEdit({ submitter_id: "u-riya", approval_status: "pending" }, { id: "u-riya" } as never)).toBe(true);
+    expect(StartupApproval.canEdit({ submitter_id: "u-riya", approval_status: "approved" }, { id: "u-riya" } as never)).toBe(false);
   });
 });

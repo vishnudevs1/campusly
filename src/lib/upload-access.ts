@@ -62,7 +62,7 @@ export async function canReadUpload(request: Request, id: string, kind: "file" |
   );
   if (startupLogo[0]) {
     if (startupLogo[0].approval_status === "approved" && !startupLogo[0].deleted_at && !startupLogo[0].hidden) {
-      return true;
+      return Boolean(user);
     }
     return Boolean(user && (user.role === "admin" || user.id === startupLogo[0].submitter_id));
   }
