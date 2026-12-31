@@ -112,7 +112,6 @@ export function ChatPanel({
     setRoomKind(data.kind ?? "lounge");
     setSlowmodeSeconds(data.slowmodeSeconds ?? 0);
     setLoading(false);
-    void fetch(`/api/chat/${conversationId}/read`, { method: "POST" });
     if (data.messages.some((m) => m.link_state === "checking")) {
       void fetch("/api/jobs/drain", { method: "POST" });
     }
@@ -131,11 +130,20 @@ export function ChatPanel({
     const draft = readDraft<string>("chat", conversationId);
     if (draft) setBody(draft);
     void load();
+    void fetch(`/api/chat/${conversationId}/read`, { method: "POST" });
     let source: EventSource | null = null;
     let stopped = false;
     const connect = () => {
       source = new EventSource(`/api/live?channel=${encodeURIComponent(conversationId)}`);
-      source.onmessage = () => void load();
+      source.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data) as { type?: string };
+          if (payload.type === "read" || payload.type === "ping" || payload.type === "hello") return;
+        } catch {
+          /* reload on unparsed live events */
+        }
+        void load();
+      };
       source.onerror = () => {
         source?.close();
         if (!stopped) window.setTimeout(connect, 1500);
