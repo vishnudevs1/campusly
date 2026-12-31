@@ -84,7 +84,7 @@
   --radius-xl: 16px;
   --radius-2xl: 20px;
   --radius-full: 9999px;
-  --radius-control: var(--radius-sm);
+  --radius-control: var(--radius-md);
   --radius-card: var(--radius-xl);
   --radius-modal: var(--radius-xl);
   --radius-inner: var(--radius-md);
@@ -963,24 +963,24 @@
 /* Core hues are the same in light and dark; -soft and -ink adapt. */
 :root, [data-theme="light"] {
   --coral: #FF6B57;
-  --coral-soft: #FFDEDA;
-  --coral-ink: #A84739;
+  --coral-soft: #FFF0ED;
+  --coral-ink: #B13A28;
   --coral-on: #161514;
   --lime: #C6F432;
-  --lime-soft: #F2FDD2;
-  --lime-ink: #637A19;
+  --lime-soft: #F4FDE0;
+  --lime-ink: #3B5E00;
   --lime-on: #161514;
   --lilac: #B69CFF;
-  --lilac-soft: #EFE9FF;
-  --lilac-ink: #71619E;
+  --lilac-soft: #F3EEFF;
+  --lilac-ink: #5B3CC4;
   --lilac-on: #161514;
   --sky: #5BC0FF;
-  --sky-soft: #DBF1FF;
+  --sky-soft: #EBF7FF;
   --sky-ink: #356F94;
   --sky-on: #161514;
   --sun: #FFC83D;
-  --sun-soft: #FFF3D4;
-  --sun-ink: #856820;
+  --sun-soft: #FFF8E1;
+  --sun-ink: #8A5A00;
   --sun-on: #161514;
   --color-identity-note: var(--lilac);
   --color-identity-note-tint: var(--lilac-soft);
