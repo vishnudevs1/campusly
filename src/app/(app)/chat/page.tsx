@@ -19,7 +19,7 @@ export default async function ChatIndexPage() {
       )
     : [];
   return (
-    <div className="page">
+    <div className="page page-chat">
       <PageHeader
         icon="chat"
         tone="chat"

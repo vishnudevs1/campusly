@@ -34,7 +34,7 @@ export default async function CirclesPage() {
     [user?.id ?? ""],
   );
   return (
-    <div className="page">
+    <div className="page page-circles">
       <PageHeader
         icon="circles"
         tone="notes"

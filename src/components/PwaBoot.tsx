@@ -7,7 +7,10 @@ type PromptEvent = Event & { prompt: () => Promise<void> };
 
 export function PwaBoot({ showInstall = true }: { showInstall?: boolean }) {
   const [prompt, setPrompt] = useState<PromptEvent | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, setDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("campusly-install-dismissed") === "1";
+  });
 
   useEffect(() => {
     const register = () => {
@@ -45,7 +48,10 @@ export function PwaBoot({ showInstall = true }: { showInstall?: boolean }) {
       onInstall={() => {
         void prompt.prompt().then(() => setPrompt(null));
       }}
-      onDismiss={() => setDismissed(true)}
+      onDismiss={() => {
+        window.localStorage.setItem("campusly-install-dismissed", "1");
+        setDismissed(true);
+      }}
     />
   );
 }
