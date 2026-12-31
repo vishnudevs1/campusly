@@ -32,6 +32,7 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
   const pathname = usePathname();
   const router = useRouter();
   const [hub, setHub] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const chatActive = pathname.startsWith("/chat");
 
   return (
@@ -68,7 +69,12 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
       </aside>
       <div className="main">
         <div className="mobile-top">
-          <BrandLockup />
+          <div className="row" style={{ gap: 8 }}>
+            <button className="mobile-menu-btn" type="button" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
+              <Icon name="menu" size={18} />
+            </button>
+            <BrandLockup />
+          </div>
           <div className="row">
             <Link href="/search" aria-label="Search">
               <Icon name="search" size={16} />
@@ -105,6 +111,31 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
         </nav>
       </div>
       <Mascot />
+      {menuOpen ? (
+        <div className="modal-back" onClick={() => setMenuOpen(false)}>
+          <div className="modal" style={{ width: "min(360px, 100%)", maxHeight: "85vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+            <div className="space">
+              <BrandLockup />
+              <button className="btn btn-ghost" aria-label="Close menu" onClick={() => setMenuOpen(false)}>
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+            <nav className="nav">
+              {NAV.filter((item) => item.href !== "/admin" || user.role === "admin" || user.role === "class_rep").map((item) => {
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                return (
+                  <Link key={item.href} href={item.href} className={active ? "active" : ""} onClick={() => setMenuOpen(false)}>
+                    <Icon name={item.icon} size={18} tone={item.tone} />
+                    {item.label}
+                    {item.dot ? <span className={`unread-dot ${item.dot}`} /> : null}
+                    {item.badge ? <span className="badge">{item.badge}</span> : null}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+      ) : null}
       {hub ? (
         <div className="modal-back" onClick={() => setHub(false)}>
           <div className="modal" style={{ width: "min(920px, 100%)" }} onClick={(e) => e.stopPropagation()}>
@@ -118,19 +149,19 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
               </button>
             </div>
             <div className="grid-2">
-              <button className="card hub-tile" onClick={() => router.push("/notes/new")}>
+              <button className="card hub-tile" onClick={() => { setHub(false); router.push("/notes/new"); }}>
                 <GlassTile name="notes" tone="notes" />
                 Upload Note
               </button>
-              <button className="card hub-tile" onClick={() => router.push("/snippets/new")}>
+              <button className="card hub-tile" onClick={() => { setHub(false); router.push("/snippets/new"); }}>
                 <GlassTile name="code" tone="code" />
                 New Snippet
               </button>
-              <button className="card hub-tile" onClick={() => router.push("/news/new")}>
+              <button className="card hub-tile" onClick={() => { setHub(false); router.push("/news/new"); }}>
                 <GlassTile name="news" tone="news" />
                 Share News
               </button>
-              <button className="card hub-tile" onClick={() => router.push("/events/new")}>
+              <button className="card hub-tile" onClick={() => { setHub(false); router.push("/events/new"); }}>
                 <GlassTile name="events" tone="events" />
                 Create Event
               </button>

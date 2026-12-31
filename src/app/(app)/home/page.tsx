@@ -64,7 +64,8 @@ export default async function HomePage() {
   );
   const events = await sql<{ id: string; title: string; place: string; going: number; starts_at: string; official: boolean; category: string }>(
     `select id, title, place, going, starts_at, official, category from events
-     where college_id = 'col-vgu' and coalesce(ends_at, starts_at) >= now()
+     where college_id = 'col-vgu' and approval_status = 'approved' and deleted_at is null and hidden = false
+       and coalesce(ends_at, starts_at) >= now()
      order by starts_at asc limit 6`,
   );
   const circles = await sql<{ id: string; name: string; member_count: number; lounge_id: string }>(

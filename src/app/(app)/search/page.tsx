@@ -21,7 +21,8 @@ export default async function SearchPage({
     [query],
   );
   const events = await sql<{ id: string; title: string; place: string; going: number; starts_at: string }>(
-    `select id, title, place, going, starts_at from events where title ilike $1 limit 8`,
+    `select id, title, place, going, starts_at from events
+     where title ilike $1 and approval_status = 'approved' and deleted_at is null and hidden = false limit 8`,
     [query],
   );
   const total = notes.length + snippets.length + events.length;

@@ -33,7 +33,8 @@ export default async function PlannerPage({
   );
   const official = await sql<{ id: string; title: string; starts_at: string; category: string; place: string; source_url: string | null }>(
     `select id, title, starts_at, category, place, source_url from events
-     where college_id = 'col-vgu' and official = true and source_url is not null and source_url <> ''
+     where college_id = 'col-vgu' and official = true and approval_status = 'approved' and deleted_at is null and hidden = false
+       and source_url is not null and source_url <> ''
        and coalesce(ends_at, starts_at) >= now()
      order by starts_at asc limit 6`,
   );

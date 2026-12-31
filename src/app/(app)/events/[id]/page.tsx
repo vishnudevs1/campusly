@@ -4,6 +4,7 @@ import { ChatPanel } from "@/components/ChatPanel";
 import { RemindMeButton } from "@/components/RemindMeButton";
 import { EventPhotoWall } from "@/components/EventPhotoWall";
 import { RsvpButtons } from "@/components/RsvpButtons";
+import { canApproveContent } from "@/lib/content-approval";
 import { sql } from "@/lib/db";
 import { formatEventSpan } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
@@ -28,9 +29,15 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
     source_url: string | null;
     host: string | null;
     multi_day: boolean;
+    author_id: string;
+    approval_status: string;
   }>("select * from events where id = $1", [id]);
   const event = rows[0];
   if (!event) notFound();
+  if (event.approval_status !== "approved") {
+    const canView = Boolean(user && (user.id === event.author_id || (await canApproveContent(user))));
+    if (!canView) notFound();
+  }
   const snippet = event.attached_snippet_id
     ? (
         await sql<{ id: string; title: string; code: string; stars: number; forks: number; language: string }>(
@@ -74,6 +81,11 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
         <Link href="/events" className="caption muted">
           ← Back to Events
         </Link>
+        {event.approval_status !== "approved" ? (
+          <div className="alert">
+            This event is {event.approval_status} and will not appear on the Events page until a moderator approves it.
+          </div>
+        ) : null}
         <div className="caption muted">Events / VGU / {event.title}</div>
         <section className="hero-event">
           <div className="space">

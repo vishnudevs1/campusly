@@ -64,7 +64,7 @@ async function loadSnapshot(): Promise<Snapshot> {
   store.publicDbReads = (store.publicDbReads ?? 0) + 1;
   const events = await publicSql<Omit<PublicEvent, "days" | "slots" | "venues" | "photos" | "programme">>(
     `select id, title, description, starts_at, ends_at, place, campus, category, host, source_url, multi_day
-     from events where college_id = 'col-vgu'`,
+     from events where college_id = 'col-vgu' and approval_status = 'approved' and deleted_at is null and hidden = false`,
   );
   const days = await publicSql<{ id: string; event_id: string; day_date: string; label: string; summary: string }>(
     "select id, event_id, day_date::text as day_date, label, summary from event_days order by sort_order, day_date",

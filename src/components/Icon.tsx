@@ -9,6 +9,7 @@ import {
   Copy,
   Heart,
   House,
+  Menu,
   MessageCircle,
   MoreHorizontal,
   Newspaper,
@@ -45,6 +46,7 @@ export type IconName =
   | "copy"
   | "close"
   | "more"
+  | "menu"
   | "chevron"
   | "check"
   | "deadline";
@@ -81,6 +83,7 @@ const LINE: Record<IconName, LucideIcon> = {
   copy: Copy,
   close: X,
   more: MoreHorizontal,
+  menu: Menu,
   chevron: ChevronRight,
   check: Check,
   deadline: Calendar,

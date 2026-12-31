@@ -56,6 +56,8 @@ async function hydrateUser(user: CampusUser | null): Promise<CampusUser | null> 
     return null;
   }
   const next = await applyAdminEmail(user);
+  const { applyModeratorWhitelist } = await import("./moderators");
+  await applyModeratorWhitelist(next);
   if (next.role !== "admin") {
     const { applyFacultyAllowlist } = await import("./faculty");
     await applyFacultyAllowlist(next);

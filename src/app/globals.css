@@ -261,13 +261,14 @@ h1, h2, h3, p { margin: 0; }
 .actions button, .actions a { background: none; border: 0; color: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
 
 .mobile-top, .bottom-nav { display: none; }
+.mobile-menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--color-text-primary); cursor: pointer; }
 .bottom-nav {
   position: sticky; bottom: 0;
   border-top: var(--border-width) solid var(--color-border);
   padding: 10px 12px 18px; justify-content: space-around; align-items: center;
 }
 .bottom-nav a, .bottom-nav button { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--color-text-muted); background: none; border: 0; }
-.bottom-nav .plus { width: 34px; height: 34px; border-radius: var(--radius-control); background: var(--control-on); color: var(--control-on-knob); justify-content: center; }
+.bottom-nav button.plus { width: 34px; height: 34px; border-radius: var(--radius-control); background: var(--control-on); color: var(--control-on-knob); border: 0; justify-content: center; }
 
 .chat-layout { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 0px); }
 .chat-list { border-right: var(--border-width) solid var(--color-border); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
@@ -313,7 +314,7 @@ h1, h2, h3, p { margin: 0; }
 .mascot-pupil { width: 4px; height: 4px; border-radius: 99px; background: var(--color-background); }
 .mascot-panel { width: 220px; }
 .preview-checking { border-style: dashed; }
-.bottom-nav .plus { width: 44px; height: 44px; border-radius: 999px; }
+.bottom-nav button.plus { width: 44px; height: 44px; border-radius: 999px; }
 html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"] .bottom-nav, html.low-power .bottom-nav { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--glass-fallback); }
 @media (prefers-reduced-transparency: reduce) {
   .glass, .bottom-nav { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--color-surface); }
@@ -379,7 +380,7 @@ html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"]
   .page-action { width: 40px; min-width: 40px; padding: 0; }
   .section-header { gap: 16px; }
   .section-header-tabs { margin-top: 8px; }
-  .section-header-title { white-space: nowrap; font-size: var(--text-h2); }
+  .section-header-title { white-space: normal; overflow: visible; text-overflow: clip; font-size: var(--text-h2); line-height: 1.08; }
   .mobile-top { display: flex; justify-content: space-between; align-items: center; padding: 8px 20px 12px; border-bottom: var(--border-width) solid var(--color-border); }
   .bottom-nav { display: flex; }
   .lounge-main { padding-bottom: 84px; }

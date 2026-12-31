@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { canBulkImport } from "@/lib/admin";
+import { isMainAdmin } from "@/lib/moderators";
 import { getSessionUser } from "@/lib/session";
 import { BulkUploadPanel } from "@/components/notes/BulkUploadPanel";
 import { AdminImport } from "./AdminImport";
@@ -20,7 +21,7 @@ export default async function AdminPage() {
           <p>
             <Link href="/admin/pilot">Pilot invites and January analytics</Link>
           </p>
-          <AdminDashboard />
+          <AdminDashboard mainAdmin={isMainAdmin(user)} />
         </>
       ) : null}
       {canBulkImport(user) ? (

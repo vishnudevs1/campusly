@@ -1,10 +1,14 @@
+import { ApprovalQueue } from "@/components/ApprovalQueue";
 import { PageHeader } from "@/components/PageHeader";
-import { sql } from "@/lib/db";
+import { canApproveContent } from "@/lib/content-approval";
+import { sql, sqlAs } from "@/lib/db";
 import { timeAgo } from "@/lib/format";
+import { getSessionUser } from "@/lib/session";
 
-export const revalidate = 30;
+export const dynamic = "force-dynamic";
 
 export default async function NewsPage() {
+  const user = await getSessionUser();
   const items = await sql<{
     id: string;
     title: string;
@@ -17,8 +21,20 @@ export default async function NewsPage() {
     created_at: string;
     author: string;
   }>(
-    `select n.*, u.name as author from news n join users u on u.id = n.author_id order by n.featured desc, n.created_at desc`,
+    `select n.*, u.name as author from news n join users u on u.id = n.author_id
+     where n.approval_status = 'approved' and n.deleted_at is null and n.hidden = false
+     order by n.featured desc, n.created_at desc`,
   );
+  const canApprove = user ? await canApproveContent(user) : false;
+  const pending = canApprove
+    ? await sqlAs<{ id: string; title: string; source: string; author: string; created_at: string }>(
+        { id: user!.id, role: "admin" },
+        `select n.id, n.title, n.source, u.name as author, n.created_at
+         from news n join users u on u.id = n.author_id
+         where n.approval_status = 'pending' and n.deleted_at is null and n.hidden = false
+         order by n.created_at desc limit 20`,
+      )
+    : [];
   const featured = items.find((i) => i.featured) ?? items[0];
   return (
     <div className="page page-news" style={{ maxWidth: 800 }}>
@@ -37,6 +53,16 @@ export default async function NewsPage() {
             <span>Placements</span>
           </>
         }
+      />
+      <ApprovalQueue
+        title="Pending news"
+        description="Approved links are published to the campus news page."
+        api="/api/news"
+        items={pending.map((item) => ({
+          id: item.id,
+          title: item.title,
+          meta: `${item.source} · ${item.author} · ${timeAgo(item.created_at)}`,
+        }))}
       />
       {items.length === 0 ? (
         <div className="empty card">
