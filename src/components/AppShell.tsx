@@ -22,6 +22,7 @@ const NAV: Array<{
   { href: "/snippets", label: "Snippets", icon: "code", tone: "code", dot: "dot-code" },
   { href: "/news", label: "News", icon: "news", tone: "news", dot: "dot-news" },
   { href: "/events", label: "Events", icon: "events", tone: "events", dot: "dot-events" },
+  { href: "/calendar", label: "Calendar", icon: "events", tone: "events" },
   { href: "/startups", label: "Startups", icon: "startups", tone: "startups", badge: "NEW" as const },
   { href: "/planner", label: "My week", icon: "events", tone: "plain" },
   { href: "/library", label: "Library books", icon: "library", tone: "notes" },
