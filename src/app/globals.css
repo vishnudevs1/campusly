@@ -5,6 +5,7 @@
 @import "../styles/glass.css";
 @import "../styles/notes.css";
 @import "../styles/controls.css";
+@import "../styles/chat.css";
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; min-height: 100%; }
