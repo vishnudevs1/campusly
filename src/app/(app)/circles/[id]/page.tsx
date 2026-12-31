@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/BackLink";
+import { SlowmodeSwitch } from "@/components/SlowmodeSwitch";
+import { CircleAccess } from "@/lib/circle-access";
 import { sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { canViewCircle } from "@/lib/permissions";
@@ -29,6 +31,7 @@ export default async function CircleDetailPage({
     theme: string | null;
     member_count: number;
     lounge_id: string | null;
+    slowmode_seconds: number;
     snippet_count: number;
     event_count: number;
     note_count: number;
@@ -40,6 +43,7 @@ export default async function CircleDetailPage({
   const member = await sql("select 1 from circle_members where circle_id = $1 and user_id = $2", [id, user.id]);
   if (circle.visibility !== "public" && member.length === 0) notFound();
   if (!canViewCircle({ visibility: circle.visibility, isMember: member.length > 0 })) notFound();
+  const canManage = await CircleAccess.canManage(user, id);
   const notes = await sql<{ id: string; title: string; body: string; kind: string; author: string; created_at: string }>(
     `select n.id, n.title, n.body, n.kind, u.name as author, n.created_at
      from notes n join users u on u.id = n.author_id
@@ -101,10 +105,14 @@ export default async function CircleDetailPage({
           <div className="caption muted">
             {circle.member_count} members
           </div>
+          {canManage ? <SlowmodeSwitch circleId={circle.id} initial={circle.slowmode_seconds ?? 0} /> : null}
         </div>
         <div className="row">
           <Link href={circle.lounge_id ? `/chat/${circle.lounge_id}` : "/chat"} className="btn btn-primary">
             + Post in circle
+          </Link>
+          <Link href={`/chat/announce-${circle.id}`} className="btn btn-secondary" data-testid="circle-announcements">
+            Announcements
           </Link>
           <button className="btn btn-secondary" aria-label="Circle settings">
             ⚙

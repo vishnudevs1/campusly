@@ -76,7 +76,9 @@ export default async function ChatRoomPage({ params }: { params: Promise<{ id: s
               : "Campus-wide lounge"
             : room.kind === "dm"
               ? "Direct message"
-              : "Item thread"
+              : room.kind === "announce"
+                ? "Announcements · replies stay under each post"
+                : "Item thread"
         }
         canPost={Boolean(user)}
         currentUserId={user?.id}

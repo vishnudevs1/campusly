@@ -10,6 +10,10 @@ import { extractUrls } from "@/lib/link-safety";
 import { publish } from "@/lib/live";
 import { clientIp, rateLimit, tooMany } from "@/lib/rate-limit";
 import { canReadConversation } from "@/lib/conversation-access";
+import { CircleAccess } from "@/lib/circle-access";
+import { MessageFilter } from "@/lib/message-filter";
+import { Slowmode } from "@/lib/slowmode";
+import { UserBlocks } from "@/lib/user-blocks";
 import { getSessionUser, readSessionCookie, type CampusUser } from "@/lib/session";
 
 function publishedApp() {
@@ -51,19 +55,24 @@ async function loadChat(id: string, user: CampusUser | null, cursorAt: string | 
     link_description: string | null;
     link_image: string | null;
     created_at: string;
+    parent_id: string | null;
+    pinned_at: string | null;
+    reply_to_id: string | null;
   }>(
     actorOf(user),
     `select m.id, m.author_id, m.body, m.kind, m.media_url, m.upload_id, m.link_url, m.link_original,
             m.link_state, m.link_title, m.link_description, m.link_image, m.created_at,
+            m.parent_id, m.pinned_at, m.reply_to_id,
             u.name as author_name, u.initials as author_initials
      from messages m join users u on u.id = m.author_id
      where m.conversation_id = $1
        and m.deleted_at is null
        and m.hidden = false
        and ($2::timestamptz is null or (m.created_at, m.id) < ($2::timestamptz, $3))
+       and ($5::text[] is null or not (m.author_id = any($5::text[])))
      order by m.created_at desc, m.id desc
      limit $4`,
-    [id, cursorAt, cursorId, limit],
+    [id, cursorAt, cursorId, limit, user ? await UserBlocks.idsFor(user.id) : null],
   );
   const ids = messages.map((message) => message.id);
   const reactions = ids.length
@@ -90,10 +99,18 @@ async function loadChat(id: string, user: CampusUser | null, cursorAt: string | 
   );
   const ordered = [...messages].reverse();
   const oldest = messages[messages.length - 1];
+  const meta = await CircleAccess.conversationMeta(id);
+  const canManage = await CircleAccess.canManage(user, meta?.circle_id);
+  const pinned = ordered.filter((message) => message.pinned_at);
   const body = {
     messages: ordered.map((message) => ({ ...message, reactions: reactionMap.get(message.id) ?? [] })),
+    pinned: pinned.map((message) => ({ ...message, reactions: reactionMap.get(message.id) ?? [] })),
     typing: typing.map((t) => t.name),
     next: messages.length === limit && oldest ? encodeCursor(cursorStamp(oldest.created_at), oldest.id) : null,
+    kind: meta?.kind ?? "lounge",
+    circleId: meta?.circle_id ?? null,
+    canManage,
+    slowmodeSeconds: await Slowmode.secondsForCircle(meta?.circle_id ?? null),
   };
   return body;
 }
@@ -134,15 +151,40 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (denied) return denied;
   if (!(await rateLimit(`msg:${user.id}`, 30, 60))) return tooMany();
   if (!(await rateLimit(`msg-ip:${clientIp(request)}`, 80, 60))) return tooMany();
-  const payload = (await request.json()) as {
+  const payload = ((await request.json().catch(() => ({}))) ?? {}) as {
     body?: string;
     kind?: string;
     mediaUrl?: string;
     uploadId?: string;
+    parentId?: string;
   };
   const kind = payload.kind || "text";
   const body = (payload.body ?? "").trim();
   const actor = { id: user.id, role: user.role || "student" };
+  const meta = await CircleAccess.conversationMeta(id);
+  const canManage = await CircleAccess.canManage(user, meta?.circle_id);
+  if (meta?.kind === "announce" && !payload.parentId && !canManage) {
+    return NextResponse.json({ error: "Only admins and circle owners can post announcements" }, { status: 403 });
+  }
+  const filtered = await MessageFilter.inspect(body, meta?.circle_id ?? null);
+  if (!filtered.ok) return NextResponse.json({ error: filtered.reason }, { status: 400 });
+  const slow = await Slowmode.check(user.id, id, meta?.circle_id ?? null, canManage);
+  if (!slow.ok) {
+    return NextResponse.json(
+      { error: `Slowmode is on. Wait ${Math.ceil(slow.waitMs / 1000)}s.`, waitMs: slow.waitMs },
+      { status: 429 },
+    );
+  }
+  if (payload.parentId) {
+    const parent = await sqlAs<{ id: string; conversation_id: string }>(
+      actor,
+      "select id, conversation_id from messages where id = $1 and deleted_at is null",
+      [payload.parentId],
+    );
+    if (!parent[0] || parent[0].conversation_id !== id) {
+      return NextResponse.json({ error: "Thread not found" }, { status: 404 });
+    }
+  }
   let mediaUrl = payload.mediaUrl ?? null;
   if (payload.uploadId) {
     const owned = await sqlAs(
@@ -163,8 +205,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     actor,
     `insert into messages (
       id, conversation_id, author_id, body, kind, media_url, upload_id,
-      link_url, link_original, link_state, college_id
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      link_url, link_original, link_state, college_id, parent_id
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
     [
       messageId,
       id,
@@ -177,6 +219,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       urls[0] ?? null,
       urls[0] ? "checking" : null,
       college,
+      payload.parentId ?? null,
     ],
   );
   await sqlAs(

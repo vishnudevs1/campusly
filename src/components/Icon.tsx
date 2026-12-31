@@ -19,6 +19,9 @@ import {
   Search,
   Settings,
   Share2,
+  Flag,
+  Pin,
+  Reply,
   ShieldCheck,
   Upload,
   User,
@@ -53,7 +56,10 @@ export type IconName =
   | "chevron"
   | "check"
   | "deadline"
-  | "verified";
+  | "verified"
+  | "pin"
+  | "flag"
+  | "reply";
 
 export type IconTone = "notes" | "code" | "news" | "events" | "chat" | "plain";
 
@@ -93,6 +99,9 @@ const LINE: Record<IconName, LucideIcon> = {
   check: Check,
   deadline: Calendar,
   verified: ShieldCheck,
+  pin: Pin,
+  flag: Flag,
+  reply: Reply,
 };
 
 const GLASS: Partial<Record<IconName, string>> = {
