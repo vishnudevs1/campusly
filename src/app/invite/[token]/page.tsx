@@ -81,8 +81,9 @@ export default function InvitePage() {
   return (
     <div className="page" style={{ maxWidth: 520, margin: "0 auto" }}>
       <BrandLockup />
-      <h1 className="h1">You are invited to the Campusly pilot</h1>
-      <p className="muted">This link expires and can be used for a limited number of sign-ups. Use your VGU email.</p>
+      <div className="eyebrow-pill">You&apos;re invited</div>
+      <h1 className="h1">Congratulations — you&apos;re in.</h1>
+      <p className="muted">Welcome to Campusly, your batch&apos;s home for notes, PYQs and events. Use your VGU email to claim your spot.</p>
       <label className="label">
         VGU email
         <input className="field" style={{ marginTop: 6 }} value={email} onChange={(event) => setEmail(event.target.value)} />
@@ -90,7 +91,7 @@ export default function InvitePage() {
       {emailOtp ? (
         <>
           <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => void sendCode()}>
-            {busy && !sent ? "Sending…" : sent ? "Resend code" : "Send 6-digit code"}
+            {busy && !sent ? "Sending…" : sent ? "Resend code" : "Send my invite code"}
           </button>
           {sent ? (
             <label className="label">

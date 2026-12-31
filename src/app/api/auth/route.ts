@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   if (!isCollegeEmail(email)) {
     return NextResponse.json({ error: ALLOWED_EMAIL_ERROR }, { status: 400 });
   }
-  const { isPilotInvited, consumeInviteLink, recordWaitlist, PILOT_BETA_MESSAGE } = await import("@/lib/pilot");
+  const { isPilotInvited, consumeInviteLink, isOpenInviteLink, recordWaitlist, PILOT_BETA_MESSAGE } = await import("@/lib/pilot");
   const invited = await isPilotInvited(email);
   if (body.action === "send") {
     if (!invited && !invite) {
@@ -50,7 +50,8 @@ export async function POST(request: Request) {
     }
     try {
       const { issueOtp } = await import("@/lib/otp");
-      const result = await issueOtp(email);
+      const invitedByLink = invite ? await isOpenInviteLink(invite, email) : false;
+      const result = await issueOtp(email, { invited: invitedByLink });
       return NextResponse.json({ ok: true, demo: result.demo, hint: result.demo ? DEMO_OTP : undefined });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not send code";
