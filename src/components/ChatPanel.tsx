@@ -163,7 +163,7 @@ export function ChatPanel({
       apply: () => undefined,
       rollback: () => {
         setMessages((prev) => prev.filter((message) => message.id !== optimistic.id));
-        setBody(previousBody);
+        setBody((current) => (current.trim() === "" ? previousBody : current));
       },
       request: () =>
         fetch(`/api/chat/${conversationId}`, {

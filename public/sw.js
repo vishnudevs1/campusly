@@ -1,5 +1,5 @@
-const SHELL = "campusly-shell-v4";
-const PAGES = "campusly-pages-v4";
+const SHELL = "campusly-shell-v5";
+const PAGES = "campusly-pages-v5";
 const SHELL_URLS = ["/", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -60,7 +60,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) {
-    event.respondWith(fetch(request, { cache: "no-store" }).catch(() => new Response("Offline", { status: 503 })));
+    event.respondWith(
+      fetch(request, { cache: "no-store" }).catch(() =>
+        caches.open("campusly-notes").then((cache) => cache.match(request)).then((cached) => cached || new Response("Offline", { status: 503 })),
+      ),
+    );
     return;
   }
   const hashed = url.pathname.startsWith("/_next/static/");
