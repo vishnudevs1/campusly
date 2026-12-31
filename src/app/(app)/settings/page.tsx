@@ -11,10 +11,20 @@ import { LegalLinks } from "@/components/LegalLinks";
 export default function SettingsPage() {
   const [theme, setTheme] = useState("light");
   const [lite, setLite] = useState("auto");
+  const [email, setEmail] = useState("");
+  const [college, setCollege] = useState("");
 
   useEffect(() => {
     setTheme(localStorage.getItem("campusly-theme") || "light");
     setLite(localStorage.getItem("campusly-lite") || "auto");
+    void fetch("/api/profile")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: { email?: string; college?: string } } | null) => {
+        if (!data?.user) return;
+        setEmail(data.user.email ?? "");
+        setCollege(data.user.college ?? "");
+      })
+      .catch(() => undefined);
   }, []);
 
   function apply(next: string) {
@@ -40,7 +50,10 @@ export default function SettingsPage() {
         <div className="space">
           <div>
             <strong>Verified college email</strong>
-            <div className="caption muted">vishnu.kumar@vgu.ac.in · VGU Jaipur</div>
+            <div className="caption muted">
+              {email || "…"}
+              {college ? ` · ${college}` : ""}
+            </div>
           </div>
           <span className="tag tag-code">Verified</span>
         </div>
