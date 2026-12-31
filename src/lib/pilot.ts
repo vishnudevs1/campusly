@@ -48,6 +48,20 @@ export async function createInviteLink(createdBy: string, email?: string, hours 
   return { token, expiresAt: expires, maxUses: uses, url: `/invite/${token}` };
 }
 
+export async function isOpenInviteLink(token: string, email: string) {
+  const value = email.trim().toLowerCase();
+  const rows = await sqlAs<{ token: string }>(
+    { id: "system", role: "admin" },
+    `select token from pilot_invite_links
+     where token = $1
+       and expires_at > now()
+       and use_count < max_uses
+       and (email is null or email = $2)`,
+    [token, value],
+  );
+  return rows.length > 0;
+}
+
 export async function consumeInviteLink(token: string, email: string) {
   const value = email.trim().toLowerCase();
   const consumed = await sqlAs<{ use_count: number }>(
