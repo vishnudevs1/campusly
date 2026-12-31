@@ -17,6 +17,8 @@ export async function canReadConversation(conversationId: string, user: CampusUs
   if (!room) return false;
   if (user?.role === "admin") return true;
 
+  if (room.kind === "lounge" && !room.circle_id) return Boolean(user);
+
   if (room.kind === "dm") {
     if (!user) return false;
     const member = await sqlAs(admin, "select 1 from conversation_members where conversation_id = $1 and user_id = $2", [

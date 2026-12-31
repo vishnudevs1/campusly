@@ -15,7 +15,8 @@ export default async function LostFoundPage({
   searchParams: Promise<{ category?: string; kind?: string }>;
 }) {
   if (!lostFoundEnabled()) notFound();
-  const { category = "", kind = "" } = await searchParams;
+  const { category = "", kind: rawKind = "" } = await searchParams;
+  const kind = rawKind === "lost" || rawKind === "found" ? rawKind : "";
   const items = await sql<{
     id: string;
     item: string;
@@ -48,23 +49,42 @@ export default async function LostFoundPage({
         actionLabel="+ Post item"
       />
       <div className="tabs">
-        <Link href="/lost-found" className={!kind ? "on" : ""}>
+        <Link href={`/lost-found${category ? `?category=${encodeURIComponent(category)}` : ""}`} className={!kind ? "on" : ""}>
           All
         </Link>
-        <Link href="/lost-found?kind=lost" className={kind === "lost" ? "on" : ""}>
+        <Link
+          href={`/lost-found?kind=lost${category ? `&category=${encodeURIComponent(category)}` : ""}`}
+          className={kind === "lost" ? "on" : ""}
+        >
           Lost
         </Link>
-        <Link href="/lost-found?kind=found" className={kind === "found" ? "on" : ""}>
+        <Link
+          href={`/lost-found?kind=found${category ? `&category=${encodeURIComponent(category)}` : ""}`}
+          className={kind === "found" ? "on" : ""}
+        >
           Found
         </Link>
       </div>
       <div className="row" style={{ margin: "16px 0" }}>
+        <Link href={`/lost-found${kind ? `?kind=${kind}` : ""}`} className={`chip ${!category ? "chip-on" : ""}`}>
+          All items
+        </Link>
         {LOST_CATEGORIES.map((value) => (
-          <Link key={value} href={`/lost-found?category=${encodeURIComponent(value)}${kind ? `&kind=${kind}` : ""}`} className="chip">
+          <Link
+            key={value}
+            href={`/lost-found?category=${encodeURIComponent(value)}${kind ? `&kind=${kind}` : ""}`}
+            className={`chip ${category === value ? "chip-on" : ""}`}
+          >
             {value}
           </Link>
         ))}
       </div>
+      {items.length === 0 ? (
+        <div className="empty card">
+          <strong>{kind ? `No ${kind} items yet` : "No items yet"}</strong>
+          <p>Post something you lost or found so your campus can help.</p>
+        </div>
+      ) : null}
       {items.map((item) => (
         <Link key={item.id} href={`/lost-found/${item.id}`} className="card lost-found-identity" style={{ display: "block", marginTop: 12 }}>
           <div className="space">

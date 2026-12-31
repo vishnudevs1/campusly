@@ -5,7 +5,13 @@ import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function ChatIndexPage() {
+export default async function ChatIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { tab: rawTab } = await searchParams;
+  const tab = rawTab === "dm" ? "dm" : "lounges";
   const user = await getSessionUser();
   const lounges = await sql<{ id: string; title: string }>(
     "select id, title from conversations where kind = 'lounge' order by title",
@@ -29,23 +35,42 @@ export default async function ChatIndexPage() {
         actionLabel="+ Open lounge"
         tabs={
           <>
-            <span className="on">Lounges</span>
-            <span>Direct messages</span>
+            <Link href="/chat" className={tab === "lounges" ? "on" : ""}>
+              Lounges ({lounges.length})
+            </Link>
+            <Link href="/chat?tab=dm" className={tab === "dm" ? "on" : ""}>
+              Direct messages ({dms.length})
+            </Link>
           </>
         }
       />
-      {lounges.map((lounge) => (
-        <Link key={lounge.id} href={`/chat/${lounge.id}`} className="card space">
-          <strong>{lounge.title}</strong>
-          <span className="caption muted">Open lounge</span>
-        </Link>
-      ))}
-      {dms.map((dm) => (
-        <Link key={dm.id} href={`/chat/${dm.id}`} className="card space">
-          <strong>{dm.title}</strong>
-          <span className="caption muted">Direct message</span>
-        </Link>
-      ))}
+      {tab === "lounges" ? (
+        lounges.length === 0 ? (
+          <div className="empty card">
+            <strong>No lounges yet</strong>
+            <p>Open a lounge to start the conversation.</p>
+          </div>
+        ) : (
+          lounges.map((lounge) => (
+            <Link key={lounge.id} href={`/chat/${lounge.id}`} className="card space">
+              <strong>{lounge.title}</strong>
+              <span className="caption muted">Open lounge →</span>
+            </Link>
+          ))
+        )
+      ) : dms.length === 0 ? (
+        <div className="empty card">
+          <strong>No direct messages yet</strong>
+          <p>Start a conversation from a profile or an item thread.</p>
+        </div>
+      ) : (
+        dms.map((dm) => (
+          <Link key={dm.id} href={`/chat/${dm.id}`} className="card space">
+            <strong>{dm.title}</strong>
+            <span className="caption muted">Open message →</span>
+          </Link>
+        ))
+      )}
     </div>
   );
 }

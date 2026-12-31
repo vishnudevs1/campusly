@@ -50,8 +50,8 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
         tone="news"
         eyebrow="Campus wire · curated by students"
         title="News & Placements"
-        actionHref="/notices"
-        actionLabel="+ Share a notice"
+        actionHref="/news/new"
+        actionLabel="+ Share news"
         tabs={
           <>
             <Link href="/news" className={!category ? "on" : ""}>

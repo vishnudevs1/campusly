@@ -8,8 +8,19 @@ import { resolveTheme } from "@/lib/theme";
 
 export const dynamic = "force-dynamic";
 
-export default async function CircleDetailPage({ params }: { params: Promise<{ id: string }> }) {
+type CircleTab = "posts" | "notes" | "snippets" | "events" | "members";
+
+export default async function CircleDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const { id } = await params;
+  const { tab: rawTab } = await searchParams;
+  const tab: CircleTab =
+    rawTab === "notes" || rawTab === "snippets" || rawTab === "events" || rawTab === "members" ? rawTab : "posts";
   const rows = await sql<{
     id: string;
     name: string;
@@ -43,6 +54,36 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
      order by s.created_at desc limit 5`,
     [id],
   );
+  const events =
+    tab === "events"
+      ? await sql<{ id: string; title: string; starts_at: string; place: string; going: number }>(
+          `select id, title, starts_at, place, going from events
+           where circle_id = $1 and approval_status = 'approved' and deleted_at is null and hidden = false
+           order by starts_at asc limit 20`,
+          [id],
+        )
+      : [];
+  const members =
+    tab === "members"
+      ? await sql<{ id: string; name: string; branch: string; semester: string | null; role: string }>(
+          `select u.id, u.name, u.branch, u.semester, u.role
+           from circle_members m join users u on u.id = m.user_id
+           where m.circle_id = $1 order by u.name limit 50`,
+          [id],
+        )
+      : [];
+  const visibleCount =
+    tab === "posts"
+      ? notes.length + snippets.length
+      : tab === "notes"
+        ? notes.length
+        : tab === "snippets"
+          ? snippets.length
+          : tab === "events"
+            ? events.length
+            : members.length;
+  const tabHref = (value: CircleTab) => `/circles/${id}${value === "posts" ? "" : `?tab=${value}`}`;
+
   return (
     <div className="page" data-theme={resolveTheme({ circleTheme: circle.theme })}>
       <BackLink href="/circles" label="Back to Circles" />
@@ -71,19 +112,33 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
         </div>
       </div>
       <div className="tabs">
-        <span className="on">Posts</span>
-        <span>Notes ({circle.note_count})</span>
-        <span>Snippets ({circle.snippet_count})</span>
-        <span>Events ({circle.event_count})</span>
-        <span>Members ({circle.member_count})</span>
+        <Link href={tabHref("posts")} className={tab === "posts" ? "on" : ""}>
+          Posts
+        </Link>
+        <Link href={tabHref("notes")} className={tab === "notes" ? "on" : ""}>
+          Notes ({circle.note_count})
+        </Link>
+        <Link href={tabHref("snippets")} className={tab === "snippets" ? "on" : ""}>
+          Snippets ({circle.snippet_count})
+        </Link>
+        <Link href={tabHref("events")} className={tab === "events" ? "on" : ""}>
+          Events ({circle.event_count})
+        </Link>
+        <Link href={tabHref("members")} className={tab === "members" ? "on" : ""}>
+          Members ({circle.member_count})
+        </Link>
       </div>
-      {notes.length === 0 && snippets.length === 0 ? (
+      {visibleCount === 0 ? (
         <div className="empty card">
-          <strong>No posts in this circle yet</strong>
-          <p>Share a note or snippet from the circle lounge to start the feed.</p>
+          <strong>{tab === "members" ? "No members yet" : "Nothing here yet"}</strong>
+          <p>
+            {tab === "members"
+              ? "Circle members will appear here."
+              : "Share a note or snippet from the circle lounge to start the feed."}
+          </p>
         </div>
       ) : null}
-      {notes.map((note) => (
+      {tab === "posts" || tab === "notes" ? notes.map((note) => (
         <article key={note.id} className="card">
           <div className="space caption muted">
             <span>{note.author.toUpperCase()} · {note.kind.toUpperCase()}</span>
@@ -94,8 +149,8 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
           </Link>
           <p className="muted">{note.body.slice(0, 180)}</p>
         </article>
-      ))}
-      {snippets.map((snippet) => (
+      )) : null}
+      {tab === "posts" || tab === "snippets" ? snippets.map((snippet) => (
         <article key={snippet.id} className="card">
           <div className="space caption muted">
             <span>{snippet.author.toUpperCase()}</span>
@@ -106,7 +161,30 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
           </Link>
           <pre className="code">{snippet.code.split("\n").slice(0, 4).join("\n")}</pre>
         </article>
-      ))}
+      )) : null}
+      {tab === "events" ? events.map((event) => (
+        <Link key={event.id} href={`/events/${event.id}`} className="card space">
+          <div>
+            <div className="caption muted">
+              {new Date(event.starts_at).toLocaleDateString("en-IN")} · {event.place}
+            </div>
+            <strong>{event.title}</strong>
+          </div>
+          <span className="caption muted">{event.going} going</span>
+        </Link>
+      )) : null}
+      {tab === "members" ? members.map((member) => (
+        <div key={member.id} className="card space">
+          <div>
+            <strong>{member.name}</strong>
+            <div className="caption muted">
+              {member.branch}
+              {member.semester ? ` · Sem ${member.semester}` : ""}
+            </div>
+          </div>
+          <span className="tag tag-code">{member.role.replace(/_/g, " ").toUpperCase()}</span>
+        </div>
+      )) : null}
     </div>
   );
 }

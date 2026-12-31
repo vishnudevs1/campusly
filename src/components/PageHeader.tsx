@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GlassTile, type IconName, type IconTone } from "./Icon";
+import { GlassTile, Icon, type IconName, type IconTone } from "./Icon";
 
 export function PageHeader({
   icon,
@@ -8,6 +8,7 @@ export function PageHeader({
   title,
   actionHref,
   actionLabel,
+  actionIcon = "plus",
   tabs,
 }: {
   icon: IconName;
@@ -16,6 +17,7 @@ export function PageHeader({
   title: string;
   actionHref?: string;
   actionLabel?: string;
+  actionIcon?: "plus" | "edit";
   tabs?: React.ReactNode;
 }) {
   return (
@@ -32,7 +34,7 @@ export function PageHeader({
           <Link href={actionHref} className="btn btn-secondary page-action" aria-label={actionLabel}>
             <span className="page-action-label">{actionLabel}</span>
             <span className="page-action-icon" aria-hidden>
-              +
+              <Icon name={actionIcon} size={16} />
             </span>
           </Link>
         ) : null}

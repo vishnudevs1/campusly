@@ -78,6 +78,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         title="Profile"
         actionHref="/profile/edit"
         actionLabel="Edit profile"
+        actionIcon="edit"
         tabs={
           <>
             <Link href="/profile?tab=snippets" className={tab === "snippets" ? "on" : ""}>
