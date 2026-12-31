@@ -10,7 +10,7 @@ import { Mascot } from "@/components/Mascot";
 
 export default function SignInPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("vishnu.kumar@vgu.ac.in");
+  const [email, setEmail] = useState("");
   const [code, setCode] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
   const [seconds, setSeconds] = useState(30);
