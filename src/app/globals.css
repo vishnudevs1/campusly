@@ -479,7 +479,8 @@ html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"]
 .home-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--radius-control); background: var(--color-surface-subtle); }
 .home-tabs span { padding: 6px 14px; border-radius: var(--radius-control); color: var(--color-text-muted); font-size: 13px; line-height: 16px; }
 .home-tabs span.on { background: var(--color-text-primary); color: var(--color-background); font-weight: 600; }
-.home-search { width: 240px; display: flex; align-items: center; }
+.home-search { width: 240px; display: flex; align-items: center; gap: 8px; }
+.home-search svg { flex-shrink: 0; color: var(--color-text-muted); }
 .filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
 .filter-row .chip { cursor: pointer; }
 .filter-spacer { flex: 1; }
