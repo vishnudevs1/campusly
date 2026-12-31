@@ -4,10 +4,12 @@
   "description": "Notes, PYQs, events and memes from your VGU batch, all in one place. Opens in a second, no app install.",
   "start_url": "/home",
   "display": "standalone",
-  "background_color": "#fffaf3",
-  "theme_color": "#80aceb",
+  "background_color": "#1D64B3",
+  "theme_color": "#1D64B3",
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
