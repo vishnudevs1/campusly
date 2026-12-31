@@ -241,9 +241,13 @@ h1, h2, h3, p { margin: 0; }
 .space { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-.tabs { display: inline-flex; background: var(--color-surface-subtle); border-radius: var(--radius-control); padding: 3px; gap: 4px; }
-.tabs a, .tabs button, .tabs span { border: 1px solid var(--control-off-border); background: var(--control-off); padding: 6px 14px; border-radius: var(--radius-xs); color: var(--color-text-primary); cursor: pointer; font-size: 13px; }
+.tabs { display: inline-flex; flex-wrap: wrap; max-width: 100%; background: var(--color-surface-subtle); border-radius: var(--radius-control); padding: 3px; gap: 4px; }
+.tabs a, .tabs button, .tabs span { border: 1px solid var(--control-off-border); background: var(--control-off); padding: 6px 14px; border-radius: var(--radius-xs); color: var(--color-text-primary); cursor: pointer; font-size: 13px; white-space: nowrap; flex: 0 0 auto; }
 .tabs .on { background: var(--control-on); border: 1px solid var(--control-on); color: var(--control-on-knob); font-weight: 500; }
+.admin-tabs { display: flex; width: 100%; background: transparent; padding: 0; gap: 2px 20px; border-radius: 0; border-bottom: 1px solid var(--color-border); }
+.admin-tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--color-text-muted); padding: 8px 0; min-height: 36px; line-height: 1.2; display: inline-flex; align-items: center; }
+.admin-tabs button:hover { color: var(--color-text-primary); }
+.admin-tabs .on { background: transparent; border: 0; border-bottom: 2px solid var(--control-on); color: var(--color-text-primary); font-weight: 600; }
 .deadlines { background: var(--color-accent-subtle); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); padding: 12px 14px; }
 .deadline-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .code {

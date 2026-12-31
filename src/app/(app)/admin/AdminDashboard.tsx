@@ -107,7 +107,7 @@ export function AdminDashboard() {
         </div>
         {pilotLink ? <p className="caption">Invite link: {pilotLink}</p> : null}
       </article>
-      <div className="tabs">
+      <div className="tabs admin-tabs">
         {(
           [
             ["overview", "Overview"],
@@ -125,7 +125,10 @@ export function AdminDashboard() {
           </button>
         ))}
       </div>
-      <input className="field" value={reason} onChange={(event) => setReason(event.target.value)} aria-label="Moderation reason" />
+      <label style={{ display: "grid", gap: 6 }}>
+        <span className="caption muted">Reason for moderation actions</span>
+        <input className="field" value={reason} onChange={(event) => setReason(event.target.value)} aria-label="Moderation reason" />
+      </label>
       {tab === "overview" ? (
         <section className="card" data-testid="admin-overview">
           <div className="eyebrow">Overview</div>
