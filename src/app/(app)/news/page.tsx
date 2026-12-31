@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ApprovalQueue } from "@/components/ApprovalQueue";
 import { PageHeader } from "@/components/PageHeader";
 import { canApproveContent } from "@/lib/content-approval";
@@ -7,7 +8,11 @@ import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewsPage() {
+const NEWS_CATEGORIES = ["Campus", "Tech", "Placements"];
+
+export default async function NewsPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const { category: rawCategory } = await searchParams;
+  const category = rawCategory && NEWS_CATEGORIES.includes(rawCategory) ? rawCategory : "";
   const user = await getSessionUser();
   const items = await sql<{
     id: string;
@@ -23,7 +28,9 @@ export default async function NewsPage() {
   }>(
     `select n.*, u.name as author from news n join users u on u.id = n.author_id
      where n.approval_status = 'approved' and n.deleted_at is null and n.hidden = false
+       and ($1 = '' or n.category = $1)
      order by n.featured desc, n.created_at desc`,
+    [category],
   );
   const canApprove = user ? await canApproveContent(user) : false;
   const pending = canApprove
@@ -47,10 +54,14 @@ export default async function NewsPage() {
         actionLabel="+ Share a notice"
         tabs={
           <>
-            <span className="on">All</span>
-            <span>Campus</span>
-            <span>Tech</span>
-            <span>Placements</span>
+            <Link href="/news" className={!category ? "on" : ""}>
+              All
+            </Link>
+            {NEWS_CATEGORIES.map((name) => (
+              <Link key={name} href={`/news?category=${encodeURIComponent(name)}`} className={category === name ? "on" : ""}>
+                {name}
+              </Link>
+            ))}
           </>
         }
       />
@@ -66,7 +77,7 @@ export default async function NewsPage() {
       />
       {items.length === 0 ? (
         <div className="empty card">
-          <strong>No news yet</strong>
+          <strong>{category ? `No ${category} news yet` : "No news yet"}</strong>
           <p>Submit the first campus or placement link.</p>
         </div>
       ) : null}

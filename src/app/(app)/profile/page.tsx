@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FacultyBadge } from "@/components/FacultyBadge";
 import { PageHeader } from "@/components/PageHeader";
+import { SignOutButton } from "@/components/SignOutButton";
 import { sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -184,6 +185,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           ))
         )
       ) : null}
+      <div className="space profile-signout">
+        <span className="caption muted">Signed in as {user.email}</span>
+        <SignOutButton className="btn btn-secondary" />
+      </div>
     </div>
   );
 }
