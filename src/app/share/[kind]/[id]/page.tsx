@@ -41,9 +41,9 @@ export async function generateMetadata({
       title,
       description,
       type: "website",
-      images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: title }],
+      images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: title }],
     },
-    twitter: { card: "summary", title, description, images: ["/icons/icon-512.png"] },
+    twitter: { card: "summary_large_image", title, description, images: ["/brand/og.png"] },
   };
 }
 
