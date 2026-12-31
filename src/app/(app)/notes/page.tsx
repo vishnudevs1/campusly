@@ -59,9 +59,6 @@ export default async function NotesPage({
             <Link href="/notes?tab=shared" className={shared ? "on" : ""} data-testid="shared-with-me">
               Shared with me
             </Link>
-            <span>PYQs</span>
-            <span>Sem 5</span>
-            <span>Sec A</span>
           </>
         }
       />

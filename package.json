@@ -15,7 +15,8 @@
     "load-test": "node scripts/load-test.mjs",
     "load-test:fest": "node scripts/fest-load.mjs",
     "verify": "node scripts/verify.mjs",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "reset:demo": "node scripts/reset-demo-data.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

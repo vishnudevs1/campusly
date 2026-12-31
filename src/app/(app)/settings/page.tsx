@@ -33,9 +33,9 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="page" style={{ maxWidth: 640 }}>
+    <div className="page page-settings" style={{ maxWidth: 640 }}>
       <PageHeader icon="settings" tone="plain" eyebrow="Preferences and account" title="Settings" />
-      <section className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <section className="card settings-account" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="eyebrow">Account</div>
         <div className="space">
           <div>
@@ -49,7 +49,7 @@ export default function SettingsPage() {
           <span className="chip">B.Tech CS Sem 4 ▾</span>
         </div>
       </section>
-      <section className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <section className="card settings-appearance" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="eyebrow">Appearance</div>
         <div className="row">
           <button className={`btn ${theme === "light" ? "btn-secondary" : "btn-ghost"}`} onClick={() => apply("light")}>
@@ -81,7 +81,7 @@ export default function SettingsPage() {
           ))}
         </div>
       </section>
-      <section className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <section className="card settings-privacy" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="eyebrow">Notifications & privacy</div>
         <SettingsSwitch label="New PYQs & notes in followed subjects" />
         <SettingsSwitch label="1-hour reminders for RSVP'd campus events" />

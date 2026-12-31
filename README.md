@@ -30,3 +30,38 @@ January is a friends-only pilot (`APP_STAGE=pilot`, the preview default). Sign-i
 ## Database
 
 `cursor-app.json` declares Postgres. Published builds run `scripts/migrate.mjs`.
+
+## Deploy on Railway
+
+The repo ships `railway.toml` (RAILPACK builder, `npm start` with `prestart` migrations, `/api/health` check). The service needs:
+
+- `DATABASE_URL` — reference the Railway Postgres service (`${{Postgres.DATABASE_URL}}`).
+- `UPLOAD_SIGNING_KEY` — long random string.
+- `ADMIN_EMAILS` — comma-separated emails that get admin access.
+- `APP_STAGE` — `pilot` or `launch`; `APP_STAGE=launch` additionally requires `GRIEVANCE_OFFICER_NAME` and `GRIEVANCE_OFFICER_EMAIL`.
+- `APP_URL` — public URL.
+
+## Keys and optional integrations
+
+Features degrade gracefully when their key is missing, but they stay off until configured:
+
+- `KLIPY_API_KEY` — GIF, sticker, and meme search.
+- `GOOGLE_SAFE_BROWSING_API_KEY` — remote link safety checks (local blocklist otherwise).
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` — Web Push notifications.
+- `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` + `GOOGLE_CALENDAR_SYNC=1` — Google Calendar sync.
+- `NOTICE_LLM_URL`, `NOTICE_LLM_API_KEY`, `NOTICE_LLM_MODEL` — notice extraction.
+- `OBJECT_STORE_BUCKET`, `OBJECT_STORE_REGION`, `OBJECT_STORE_ENDPOINT`, `OBJECT_STORE_ACCESS_KEY`, `OBJECT_STORE_SECRET_KEY` — S3-compatible uploads; without it uploads live on the attached volume at `/app/.uploads`.
+
+Sign-in currently uses the demo OTP (`482917`); real email delivery is not wired yet.
+
+## Reset demo data and go live with real content
+
+1. Set `SEED_DEMO_DATA=0` in the service variables so demo events/samples are not re-created.
+2. From a shell with production `DATABASE_URL` (for example `railway run --service campusly`), run:
+
+   ```bash
+   CONFIRM_RESET=1 npm run reset:demo
+   ```
+
+   This truncates every application table except `schema_migrations` and `colleges`.
+3. Sign in with an `ADMIN_EMAILS` address to create the first admin user, then upload real notes, snippets, events, news, and notices through the app. (The seed tables are empty; existing students can sign in again and onboard.)

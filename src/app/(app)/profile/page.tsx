@@ -13,7 +13,7 @@ export default async function ProfilePage() {
     "select id, title, language, stars, forks from snippets order by created_at desc limit 4",
   );
   return (
-    <div className="page" style={{ maxWidth: 800 }}>
+    <div className="page page-profile" style={{ maxWidth: 800 }}>
       <PageHeader
         icon="profile"
         tone="plain"
