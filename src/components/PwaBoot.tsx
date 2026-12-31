@@ -27,27 +27,47 @@ export function PwaBoot({ showInstall = true }: { showInstall?: boolean }) {
     let intervalId = 0;
     let registration: ServiceWorkerRegistration | null = null;
     let refreshing = false;
+    let activeVersion = process.env.NEXT_PUBLIC_BUILD_ID ?? "";
+    const hadController = Boolean(navigator.serviceWorker.controller);
 
     const onControllerChange = () => {
-      if (refreshing) return;
+      if (!hadController || refreshing) return;
       refreshing = true;
       window.location.reload();
     };
     navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
 
-    const checkForUpdate = () => {
-      if (registration && document.visibilityState === "visible") {
-        void registration.update().catch(() => undefined);
+    const workerUrl = (version: string) => (version ? `/sw.js?v=${encodeURIComponent(version)}` : "/sw.js");
+    const registerWorker = (version: string) =>
+      navigator.serviceWorker.register(workerUrl(version), { updateViaCache: "none" });
+
+    const checkForUpdate = async () => {
+      if (!registration || document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch("/api/version", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { version?: string };
+        const latest = data.version ?? "";
+        if (latest && latest !== activeVersion) {
+          activeVersion = latest;
+          registration = await registerWorker(latest);
+          return;
+        }
+        await registration.update();
+      } catch {
+        // Ignore offline/update-check errors; the current worker stays active.
       }
     };
+    const onVisibility = () => {
+      void checkForUpdate();
+    };
     const register = () => {
-      void navigator.serviceWorker
-        .register("/sw.js", { updateViaCache: "none" })
+      void registerWorker(activeVersion)
         .then((registered) => {
           registration = registered;
-          checkForUpdate();
-          intervalId = window.setInterval(checkForUpdate, 60_000);
-          document.addEventListener("visibilitychange", checkForUpdate);
+          void checkForUpdate();
+          intervalId = window.setInterval(() => void checkForUpdate(), 60_000);
+          document.addEventListener("visibilitychange", onVisibility);
         })
         .catch(() => undefined);
     };
@@ -63,7 +83,7 @@ export function PwaBoot({ showInstall = true }: { showInstall?: boolean }) {
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("load", arm);
-      document.removeEventListener("visibilitychange", checkForUpdate);
+      document.removeEventListener("visibilitychange", onVisibility);
       navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
       window.clearTimeout(delayId);
       window.clearInterval(intervalId);
