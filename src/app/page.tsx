@@ -75,6 +75,7 @@ export default function LandingPage() {
           <Link href="/notes">Notes</Link>
           <Link href="/snippets">Snippets</Link>
           <Link href="/events">Events</Link>
+          <Link href="/startups">Startups</Link>
           <Link href="/chat">Lounges</Link>
           <Link href="/sign-in" className="pl-signin">
             Sign in

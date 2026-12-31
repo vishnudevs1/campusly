@@ -15,6 +15,7 @@ const NAV = [
   { href: "/snippets", label: "Snippets", icon: "code" as const, tone: "code" as const, dot: "dot-code" },
   { href: "/news", label: "News", icon: "news" as const, tone: "news" as const, dot: "dot-news" },
   { href: "/events", label: "Events", icon: "events" as const, tone: "events" as const, dot: "dot-events" },
+  { href: "/startups", label: "Startups", icon: "startups" as const, tone: "plain" as const },
   { href: "/planner", label: "My week", icon: "events" as const, tone: "plain" as const },
   { href: "/library", label: "Library books", icon: "notes" as const, tone: "notes" as const },
   { href: "/forms", label: "Forms to fill", icon: "notes" as const, tone: "plain" as const },

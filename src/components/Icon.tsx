@@ -16,6 +16,7 @@ import {
   NotebookPen,
   Pencil,
   Plus,
+  Rocket,
   Search,
   Settings,
   Share2,
@@ -51,7 +52,8 @@ export type IconName =
   | "edit"
   | "chevron"
   | "check"
-  | "deadline";
+  | "deadline"
+  | "startups";
 
 export type IconTone = "notes" | "code" | "news" | "events" | "chat" | "plain";
 
@@ -90,6 +92,7 @@ const LINE: Record<IconName, LucideIcon> = {
   chevron: ChevronRight,
   check: Check,
   deadline: Calendar,
+  startups: Rocket,
 };
 
 const GLASS: Partial<Record<IconName, string>> = {
@@ -101,6 +104,7 @@ const GLASS: Partial<Record<IconName, string>> = {
   circles: "groups",
   save: "bookmark",
   deadline: "clock",
+  startups: "idea",
 };
 
 export function Icon({

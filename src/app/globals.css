@@ -531,3 +531,37 @@ html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"]
 .page-settings .settings-account { border-color: #C4DFF8; }
 .page-settings .settings-appearance { border-color: var(--lilac); }
 .page-settings .settings-privacy { border-color: var(--sun); }
+
+.startups-public { min-height: 100%; }
+.startups-public-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px 20px; border-bottom: var(--border-width) solid var(--color-border);
+}
+.page-startups .card { background: var(--color-background); }
+.page-startups input[type="file"].field { height: auto; min-height: var(--size-control-md); padding: 8px 12px; }
+.startup-search { display: flex; gap: 8px; align-items: center; }
+.startup-search .field { flex: 1; }
+.startup-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.startup-card { display: flex; flex-direction: column; gap: 12px; }
+.startup-card-main { display: flex; gap: 12px; align-items: flex-start; }
+.startup-card-copy { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.startup-card-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.startup-logo { width: 56px; height: 56px; border-radius: 16px; object-fit: cover; background: var(--lilac-soft); flex-shrink: 0; }
+.startup-logo-fallback {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--lilac); color: white; font-weight: 600; font-size: 16px;
+}
+.startup-featured { border-color: var(--lilac); background: var(--lilac-soft); }
+.startup-meta { gap: 8px; }
+.startup-hero { display: flex; gap: 16px; align-items: flex-start; }
+.startup-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 24px; }
+.startup-detail-main, .startup-detail-side { display: flex; flex-direction: column; gap: 16px; }
+.startup-roles { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.tag-startup { background: var(--lilac-soft); color: var(--lilac-ink); }
+@media (min-width: 800px) {
+  .startup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 980px) {
+  .startup-detail-grid { grid-template-columns: 1fr; }
+  .startup-hero { flex-direction: column; }
+}
