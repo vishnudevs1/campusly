@@ -15,6 +15,7 @@ export async function GET(request: Request) {
   const rows = await sql<{ id: string; title: string; created_at: string; source: string }>(
     `select id, title, created_at, source from news
      where college_id = $1
+       and approval_status = 'approved' and deleted_at is null and hidden = false
        and ($2::timestamptz is null or (created_at, id) < ($2::timestamptz, $3))
      order by created_at desc, id desc
      limit $4`,

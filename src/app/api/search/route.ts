@@ -22,7 +22,9 @@ export async function GET(request: Request) {
     [query, limit],
   );
   const events = await sql(
-    `select id, title, place from events where title ilike $1 order by starts_at asc, id asc limit $2`,
+    `select id, title, place from events
+     where title ilike $1 and approval_status = 'approved' and deleted_at is null and hidden = false
+     order by starts_at asc, id asc limit $2`,
     [query, limit],
   );
   return NextResponse.json({ notes, snippets, events, next: null });

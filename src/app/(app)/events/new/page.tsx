@@ -31,7 +31,7 @@ export default function NewEventPage() {
     <div className="page" style={{ maxWidth: 640 }}>
       <form action={onSubmit} className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <h1 className="h2">Create Campus Event</h1>
-        <p className="caption muted">Appears on the VGU events feed and circle calendars</p>
+        <p className="caption muted">Events appear on the campus calendar after an admin or moderator approves them.</p>
         <label className="label">
           Event name
           <input className="field" name="title" placeholder="Study group or club meetup" required />

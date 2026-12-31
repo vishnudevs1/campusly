@@ -1,7 +1,9 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
 import { cacheGet, cacheInvalidate, cacheSet, PUBLIC_CACHE } from "@/lib/cache";
 import { collegeIdOf } from "@/lib/college";
+import { canApproveContent } from "@/lib/content-approval";
 import { sql, sqlAs } from "@/lib/db";
 import { clientIp, rateLimit, tooMany } from "@/lib/rate-limit";
 
@@ -15,7 +17,9 @@ function loads() {
 async function loadEvents(college: string) {
   const rows = await sqlAs(
     null,
-    `select id, title, starts_at, place, going, official from events where college_id = $1 order by starts_at asc, id asc limit 20`,
+    `select id, title, starts_at, place, going, official from events
+     where college_id = $1 and approval_status = 'approved' and deleted_at is null and hidden = false
+     order by starts_at asc, id asc limit 20`,
     [college],
   );
   return { items: rows };
@@ -52,9 +56,23 @@ export async function POST(request: Request) {
     attachedSnippetId?: string;
     action?: string;
     eventId?: string;
+    id?: string;
     status?: string;
   };
   const college = collegeIdOf(user as { college_id?: string });
+  if ((body.action === "approve" || body.action === "reject") && body.id) {
+    if (!(await canApproveContent(user))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const approvalStatus = body.action === "approve" ? "approved" : "rejected";
+    const updated = await sqlAs<{ id: string }>(
+      { id: user.id, role: "admin" },
+      "update events set approval_status = $2 where id = $1 and deleted_at is null returning id",
+      [body.id, approvalStatus],
+    );
+    if (!updated.length) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    cacheInvalidate("events:");
+    revalidatePath("/events");
+    return NextResponse.json({ ok: true, approvalStatus });
+  }
   if (body.action === "rsvp" && body.eventId) {
     const status = body.status || "going";
     const inserted = await sql<{ event_id: string }>(
@@ -77,15 +95,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Title and time required" }, { status: 400 });
   }
   const id = `evt-${crypto.randomUUID()}`;
+  const approvalStatus = (await canApproveContent(user)) ? "approved" : "pending";
   await sql(
-    `insert into events (id, author_id, title, description, starts_at, place, campus, category, college_id, attached_snippet_id, official)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false)`,
-    [id, user.id, title, body.description ?? "", body.startsAt, body.place || "Campus", body.campus || user.college || "VGU Jaipur", body.category || "Tech", college, body.attachedSnippetId || null],
+    `insert into events (id, author_id, title, description, starts_at, place, campus, category, college_id, attached_snippet_id, official, approval_status)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, $11)`,
+    [id, user.id, title, body.description ?? "", body.startsAt, body.place || "Campus", body.campus || user.college || "VGU Jaipur", body.category || "Tech", college, body.attachedSnippetId || null, approvalStatus],
   );
   await sql(
     `insert into conversations (id, kind, item_kind, item_id, title, college_id) values ($1, 'thread', 'event', $2, $3, $4)`,
     [`thread-${id}`, id, title, college],
   );
   cacheInvalidate("events:");
-  return NextResponse.json({ id });
+  revalidatePath("/events");
+  return NextResponse.json({ id, approvalStatus });
 }

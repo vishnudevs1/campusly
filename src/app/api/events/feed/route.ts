@@ -17,6 +17,7 @@ async function loadFeed(college: string, cursorAt: string | null, cursorId: stri
     `select id, title, starts_at, going, place
      from events
      where college_id = $1
+       and approval_status = 'approved' and deleted_at is null and hidden = false
        and ($2::timestamptz is null or (starts_at, id) > ($2::timestamptz, $3))
      order by starts_at asc, id asc
      limit $4`,

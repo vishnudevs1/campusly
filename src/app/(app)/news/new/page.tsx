@@ -27,6 +27,9 @@ export default function NewNewsPage() {
   return (
     <div className="page" style={{ maxWidth: 640 }}>
       <h1 className="h1">Submit a link</h1>
+      <p className="muted" style={{ marginBottom: 12 }}>
+        Links appear on the campus news page after an admin or moderator approves them.
+      </p>
       <form action={onSubmit} className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <input className="field" name="title" placeholder="Title" required />
         <input className="field" name="url" placeholder="https://" required />
