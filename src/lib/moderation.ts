@@ -115,6 +115,9 @@ export async function canMutateContent(user: CampusUser, kind: string, id: strin
   if (await isCircleModerator(user.id, row.circle_id ?? null)) {
     return { ok: true as const, row, admin: false };
   }
+  if (user.role === "class_rep" || user.role === "faculty" || user.role === "moderator") {
+    return { ok: true as const, row, admin: false };
+  }
   return { ok: false as const, status: 403, row };
 }
 
