@@ -122,7 +122,20 @@ async function loadSnapshot(): Promise<Snapshot> {
 export async function getPublicSnapshot(): Promise<Snapshot> {
   const fresh = store.publicSnapshot;
   if (fresh && Date.now() - fresh.loadedAt < PUBLIC_REVALIDATE_SECONDS * 1000) return fresh;
+  const building =
+    process.env.npm_lifecycle_event === "build" ||
+    process.env.NEXT_PHASE === "phase-production-build";
   store.publicSnapshotLoad ??= loadSnapshot()
+    .catch((error: unknown) => {
+      if (!building) throw error;
+      console.warn("public snapshot unavailable during build; pages render on demand");
+      return {
+        loadedAt: Date.now(),
+        events: new Map(),
+        notes: new Map(),
+        snippets: new Map(),
+      } satisfies Snapshot;
+    })
     .then((snapshot) => {
       store.publicSnapshot = snapshot;
       return snapshot;
