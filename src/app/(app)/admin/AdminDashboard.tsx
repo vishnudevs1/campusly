@@ -40,7 +40,8 @@ export function AdminDashboard({ mainAdmin = false }: { mainAdmin?: boolean }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [facultyCsv, setFacultyCsv] = useState("email,department,designation\n");
   const [pilotEmail, setPilotEmail] = useState("");
-  const [pilotLink, setPilotLink] = useState("");
+  const [pilotMaxUses, setPilotMaxUses] = useState("1");
+  const [pilotLink, setPilotLink] = useState<{ url: string; maxUses: number } | null>(null);
 
   async function load() {
     const queue = tab === "overview" ? "reports" : tab === "events" ? "content" : tab === "faculty" ? "users" : tab === "settings" ? "reports" : tab;
@@ -76,7 +77,20 @@ export function AdminDashboard({ mainAdmin = false }: { mainAdmin?: boolean }) {
         <strong>Pilot invite allowlist</strong>
         <p className="caption muted">Friends-only January pilot. Sign-in still requires a VGU email.</p>
         <input className="field" value={pilotEmail} onChange={(event) => setPilotEmail(event.target.value)} placeholder="friend@vgu.ac.in" aria-label="Pilot invite email" />
-        <div className="row">
+        <label className="label" style={{ marginTop: 10 }}>
+          Users allowed per link
+          <input
+            className="field"
+            type="number"
+            min={1}
+            max={100}
+            value={pilotMaxUses}
+            onChange={(event) => setPilotMaxUses(event.target.value)}
+            aria-label="Users allowed per invite link"
+            style={{ marginTop: 6, maxWidth: 160 }}
+          />
+        </label>
+        <div className="row" style={{ marginTop: 10 }}>
           <button
             className="btn btn-secondary"
             type="button"
@@ -97,16 +111,30 @@ export function AdminDashboard({ mainAdmin = false }: { mainAdmin?: boolean }) {
               void fetch("/api/admin/pilot", {
                 method: "POST",
                 headers: { "content-type": "application/json" },
-                body: JSON.stringify({ action: "link", email: pilotEmail || undefined, reason }),
+                body: JSON.stringify({
+                  action: "link",
+                  email: pilotEmail || undefined,
+                  maxUses: Number(pilotMaxUses) || 1,
+                  reason,
+                }),
               })
                 .then((res) => res.json())
-                .then((data: { url?: string }) => setPilotLink(data.url || ""))
+                .then((data: { url?: string; maxUses?: number }) =>
+                  setPilotLink(data.url ? { url: data.url, maxUses: data.maxUses ?? 1 } : null),
+                )
             }
           >
             Generate invite link
           </button>
         </div>
-        {pilotLink ? <p className="caption">Invite link: {pilotLink}</p> : null}
+        {pilotLink ? (
+          <p className="caption">
+            Invite link ({pilotLink.maxUses} {pilotLink.maxUses === 1 ? "user" : "users"}):{" "}
+            <a href={pilotLink.url} target="_blank" rel="noreferrer" style={{ color: "var(--color-accent)" }}>
+              {pilotLink.url}
+            </a>
+          </p>
+        ) : null}
       </article>
       <div className="tabs admin-tabs">
         {(

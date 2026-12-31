@@ -36,32 +36,34 @@ export async function listPilotInvites() {
   );
 }
 
-export async function createInviteLink(createdBy: string, email?: string, hours = 72) {
+export async function createInviteLink(createdBy: string, email?: string, hours = 72, maxUses = 1) {
   const token = crypto.randomUUID().replace(/-/g, "");
   const expires = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+  const uses = Math.min(Math.max(Math.trunc(maxUses) || 1, 1), 100);
   await sqlAs(
     { id: "system", role: "admin" },
-    `insert into pilot_invite_links (token, email, created_by, expires_at) values ($1, $2, $3, $4)`,
-    [token, email?.trim().toLowerCase() || null, createdBy, expires],
+    `insert into pilot_invite_links (token, email, created_by, expires_at, max_uses) values ($1, $2, $3, $4, $5)`,
+    [token, email?.trim().toLowerCase() || null, createdBy, expires, uses],
   );
-  return { token, expiresAt: expires, url: `/invite/${token}` };
+  return { token, expiresAt: expires, maxUses: uses, url: `/invite/${token}` };
 }
 
 export async function consumeInviteLink(token: string, email: string) {
   const value = email.trim().toLowerCase();
-  const rows = await sqlAs<{ token: string; email: string | null; expires_at: string; used_at: string | null }>(
+  const consumed = await sqlAs<{ use_count: number }>(
     { id: "system", role: "admin" },
-    "select token, email, expires_at, used_at from pilot_invite_links where token = $1",
-    [token],
-  );
-  const link = rows[0];
-  if (!link || link.used_at || new Date(link.expires_at).getTime() <= Date.now()) return false;
-  if (link.email && link.email !== value) return false;
-  await sqlAs(
-    { id: "system", role: "admin" },
-    "update pilot_invite_links set used_at = now(), used_by = $2 where token = $1 and used_at is null",
+    `update pilot_invite_links
+     set use_count = use_count + 1,
+         used_at = case when use_count + 1 >= max_uses then now() else used_at end,
+         used_by = $2
+     where token = $1
+       and expires_at > now()
+       and use_count < max_uses
+       and (email is null or email = $2)
+     returning use_count`,
     [token, value],
   );
+  if (!consumed.length) return false;
   await addPilotInvite(value, `link:${token}`);
   return true;
 }

@@ -16,7 +16,8 @@ export function PilotAdmin() {
   const [invites, setInvites] = useState<Array<{ email: string }>>([]);
   const [waitlist, setWaitlist] = useState<Array<{ email: string; created_at: string }>>([]);
   const [email, setEmail] = useState("");
-  const [link, setLink] = useState("");
+  const [maxUses, setMaxUses] = useState("1");
+  const [link, setLink] = useState<{ url: string; maxUses: number } | null>(null);
 
   async function load(nextMonth = month) {
     const res = await fetch(`/api/admin/pilot?month=${encodeURIComponent(nextMonth)}`);
@@ -40,8 +41,8 @@ export function PilotAdmin() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ reason: "Pilot admin", ...body }),
     });
-    const data = (await res.json()) as { url?: string };
-    if (data.url) setLink(data.url);
+    const data = (await res.json()) as { url?: string; maxUses?: number };
+    if (data.url) setLink({ url: data.url, maxUses: data.maxUses ?? 1 });
     await load();
   }
 
@@ -68,18 +69,41 @@ export function PilotAdmin() {
           ))}
         </section>
       ) : null}
-      <section className="card">
+      <section className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <strong>Invite emails</strong>
-        <input className="field" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="friend@vgu.ac.in" />
+        <input className="field" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="friend@vgu.ac.in" aria-label="Invite email" />
+        <label className="label">
+          Users allowed per link
+          <input
+            className="field"
+            type="number"
+            min={1}
+            max={100}
+            value={maxUses}
+            onChange={(event) => setMaxUses(event.target.value)}
+            style={{ marginTop: 6, maxWidth: 160 }}
+          />
+        </label>
         <div className="row">
           <button className="btn btn-secondary" type="button" onClick={() => void act({ action: "invite", email })}>
             Add invite
           </button>
-          <button className="btn btn-secondary" type="button" onClick={() => void act({ action: "link", email: email || undefined })}>
+          <button
+            className="btn btn-secondary"
+            type="button"
+            onClick={() => void act({ action: "link", email: email || undefined, maxUses: Number(maxUses) || 1 })}
+          >
             Generate invite link
           </button>
         </div>
-        {link ? <p className="caption">Invite link: {link}</p> : null}
+        {link ? (
+          <p className="caption">
+            Invite link ({link.maxUses} {link.maxUses === 1 ? "user" : "users"}):{" "}
+            <a href={link.url} target="_blank" rel="noreferrer" style={{ color: "var(--color-accent)" }}>
+              {link.url}
+            </a>
+          </p>
+        ) : null}
         {invites.map((item) => (
           <div key={item.email} className="space">
             <span>{item.email}</span>
