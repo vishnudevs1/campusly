@@ -13,10 +13,11 @@ export default function SignInPage() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
   const [seconds, setSeconds] = useState(30);
   const [emailOtp, setEmailOtp] = useState(false);
   const [adminEmails, setAdminEmails] = useState<string[]>([]);
-  const allowed = isAllowedEmail(email) || adminEmails.includes(email.trim().toLowerCase());
+  const allowed = !email.trim() || isAllowedEmail(email) || adminEmails.includes(email.trim().toLowerCase());
 
   useEffect(() => {
     void fetch("/api/auth/config")
@@ -49,7 +50,12 @@ export default function SignInPage() {
       router.push(`/waitlist?email=${encodeURIComponent(email)}`);
       return;
     }
-    if (!res.ok) setError(data.error ?? ALLOWED_EMAIL_ERROR);
+    if (!res.ok) {
+      setError(data.error ?? ALLOWED_EMAIL_ERROR);
+      return;
+    }
+    setSeconds(30);
+    setCodeSent(true);
   }
 
   async function verify() {
@@ -112,88 +118,98 @@ export default function SignInPage() {
       </header>
 
       <div className="si-mobile">
-        <span className="si-badge si-badge-lilac">👋 STEP 01 · COLLEGE EMAIL</span>
-        <h1 className="si-title">Sign in to your campus</h1>
-        <p className="si-desc">We verify your college domain so notes and circles stay student-only.</p>
-        {!emailOtp ? <div className="si-demo">Demo step — no email is sent. Use {DEMO_OTP}.</div> : null}
-        <label className="si-field">
-          <span>College email</span>
-          <input value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <button className="si-btn si-btn-primary" onClick={() => void send()}>
-          Send 6-digit code
-        </button>
-        <div className="si-or">
-          <span />
-          <em>OR</em>
-          <span />
-        </div>
-        <button className="si-btn si-btn-secondary" onClick={() => void send()}>
-          Continue with Google Workspace
-        </button>
-        <div className="si-mobile-verify">
-          <span className="si-badge si-badge-sun">💌 STEP 02 · VERIFY CODE</span>
-          <p className="si-desc">Enter the 6-digit code sent to {email}</p>
-          {otp}
-          {domainAlert}
-          <button className="si-btn si-btn-primary" onClick={() => void verify()}>
-            Verify &amp; continue
-          </button>
-          <div className="si-resend">
-            <span>Didn&apos;t get it?</span>
-            <span className="mono">Resend in 00:{String(seconds).padStart(2, "0")}</span>
+        {!codeSent ? (
+          <>
+            <span className="si-badge si-badge-lilac">👋 STEP 01 · COLLEGE EMAIL</span>
+            <h1 className="si-title">Sign in to your campus</h1>
+            <p className="si-desc">We verify your college domain so notes and circles stay student-only.</p>
+            {!emailOtp ? <div className="si-demo">Demo step — no email is sent. Use {DEMO_OTP}.</div> : null}
+            <label className="si-field">
+              <span>College email</span>
+              <input value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <button className="si-btn si-btn-primary" onClick={() => void send()}>
+              Send 6-digit code
+            </button>
+            <div className="si-or">
+              <span />
+              <em>OR</em>
+              <span />
+            </div>
+            <button className="si-btn si-btn-secondary" onClick={() => void send()}>
+              Continue with Google Workspace
+            </button>
+            {domainAlert}
+            {error && error !== ALLOWED_EMAIL_ERROR ? <div className="si-error">{error}</div> : null}
+          </>
+        ) : (
+          <div className="si-mobile-verify">
+            <span className="si-badge si-badge-sun">💌 STEP 02 · VERIFY CODE</span>
+            <h1 className="si-title">Check your college inbox</h1>
+            <p className="si-desc">Enter the 6-digit code sent to {email}</p>
+            {otp}
+            <button className="si-btn si-btn-primary" onClick={() => void verify()}>
+              Verify &amp; continue
+            </button>
+            <div className="si-resend">
+              <span>Didn&apos;t get it?</span>
+              <span className="mono">Resend in 00:{String(seconds).padStart(2, "0")}</span>
+            </div>
+            {error ? <div className="si-error">{error}</div> : null}
           </div>
-          {error && error !== ALLOWED_EMAIL_ERROR ? <div className="si-error">{error}</div> : null}
-        </div>
+        )}
         <LegalLinks />
       </div>
 
       <div className="si-body si-desktop">
-        <section className="si-card si-card-email">
-          <div className="si-head">
-            <span className="si-badge si-badge-lilac">👋 STEP 01 · COLLEGE EMAIL</span>
-            <h1 className="si-title">Sign in to your campus</h1>
-            <p className="si-desc">We verify your college domain so notes and circles stay student-only.</p>
-          </div>
-          {!emailOtp ? <div className="si-demo">Demo step — no email is sent. After you tap send, use {DEMO_OTP}.</div> : null}
-          <label className="si-field">
-            <span>College email</span>
-            <input value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          <button className="si-btn si-btn-primary" onClick={() => void send()}>
-            Send 6-digit code
-          </button>
-          <div className="si-or">
-            <span />
-            <em>OR</em>
-            <span />
-          </div>
-          <button className="si-btn si-btn-secondary" onClick={() => void send()}>
-            Continue with Google Workspace
-          </button>
-          {domainAlert}
-        </section>
-
-        <section className="si-card si-card-verify">
-          <div className="si-head">
-            <span className="si-badge si-badge-sun">💌 STEP 02 · VERIFY CODE</span>
-            <h2 className="si-title">Check your college inbox</h2>
-            <p className="si-desc">Enter the 6-digit code sent to {email}</p>
-          </div>
-          {otp}
-          <button className="si-btn si-btn-primary" onClick={() => void verify()}>
-            Verify &amp; continue
-          </button>
-          <div className="si-resend">
-            <span>Didn&apos;t get it?</span>
-            <span className="mono">Resend in 00:{String(seconds).padStart(2, "0")}</span>
-          </div>
-          {error && error !== ALLOWED_EMAIL_ERROR ? <div className="si-error">{error}</div> : null}
-          <div className="si-foot">
-            <p>Or click the magic link in your email — works on phone and laptop.</p>
-            <LegalLinks />
-          </div>
-        </section>
+        {!codeSent ? (
+          <section className="si-card si-card-email">
+            <div className="si-head">
+              <span className="si-badge si-badge-lilac">👋 STEP 01 · COLLEGE EMAIL</span>
+              <h1 className="si-title">Sign in to your campus</h1>
+              <p className="si-desc">We verify your college domain so notes and circles stay student-only.</p>
+            </div>
+            {!emailOtp ? <div className="si-demo">Demo step — no email is sent. After you tap send, use {DEMO_OTP}.</div> : null}
+            <label className="si-field">
+              <span>College email</span>
+              <input value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <button className="si-btn si-btn-primary" onClick={() => void send()}>
+              Send 6-digit code
+            </button>
+            <div className="si-or">
+              <span />
+              <em>OR</em>
+              <span />
+            </div>
+            <button className="si-btn si-btn-secondary" onClick={() => void send()}>
+              Continue with Google Workspace
+            </button>
+            {domainAlert}
+            {error && error !== ALLOWED_EMAIL_ERROR ? <div className="si-error">{error}</div> : null}
+          </section>
+        ) : (
+          <section className="si-card si-card-verify">
+            <div className="si-head">
+              <span className="si-badge si-badge-sun">💌 STEP 02 · VERIFY CODE</span>
+              <h2 className="si-title">Check your college inbox</h2>
+              <p className="si-desc">Enter the 6-digit code sent to {email}</p>
+            </div>
+            {otp}
+            <button className="si-btn si-btn-primary" onClick={() => void verify()}>
+              Verify &amp; continue
+            </button>
+            <div className="si-resend">
+              <span>Didn&apos;t get it?</span>
+              <span className="mono">Resend in 00:{String(seconds).padStart(2, "0")}</span>
+            </div>
+            {error ? <div className="si-error">{error}</div> : null}
+            <div className="si-foot">
+              <p>Or click the magic link in your email — works on phone and laptop.</p>
+              <LegalLinks />
+            </div>
+          </section>
+        )}
       </div>
 
       <Mascot />
