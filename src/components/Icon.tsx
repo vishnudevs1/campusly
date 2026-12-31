@@ -24,6 +24,9 @@ import {
   Search,
   Settings,
   Share2,
+  Flag,
+  Pin,
+  Reply,
   Shield,
   ShieldCheck,
   Upload,
@@ -65,6 +68,9 @@ export type IconName =
   | "check"
   | "deadline"
   | "verified"
+  | "pin"
+  | "flag"
+  | "reply"
   | "startups";
 
 export type IconTone = "notes" | "code" | "news" | "events" | "chat" | "startups" | "plain";
@@ -111,6 +117,9 @@ const LINE: Record<IconName, LucideIcon> = {
   check: Check,
   deadline: Calendar,
   verified: ShieldCheck,
+  pin: Pin,
+  flag: Flag,
+  reply: Reply,
   startups: Rocket,
 };
 

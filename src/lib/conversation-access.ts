@@ -17,7 +17,7 @@ export async function canReadConversation(conversationId: string, user: CampusUs
   if (!room) return false;
   if (user?.role === "admin") return true;
 
-  if (room.kind === "lounge" && !room.circle_id) return Boolean(user);
+  if ((room.kind === "lounge" || room.kind === "announce") && !room.circle_id) return Boolean(user);
 
   if (room.kind === "dm") {
     if (!user) return false;

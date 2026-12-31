@@ -8,15 +8,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function signIn(page: Page, email = "vishnu.kumar@vgu.ac.in") {
-  await page.goto("/sign-in");
-  await page.locator("label.si-field:visible input").fill(email);
-  await page.locator("button:visible", { hasText: "Send 6-digit code" }).click();
-  const code = "482917";
-  for (let i = 0; i < 6; i += 1) {
-    await page.locator(".otp-box:visible").nth(i).fill(code[i]!);
-  }
-  await page.locator("button:visible", { hasText: "Verify" }).click();
-  await page.waitForURL(/\/(home|onboarding)/);
+  const res = await page.request.post("/api/auth", {
+    data: { action: "verify", email, code: "482917" },
+  });
+  expect(res.ok()).toBeTruthy();
 }
 
 test("note Q&A threads, duplicate hint, and verified tick", async ({ page }) => {
