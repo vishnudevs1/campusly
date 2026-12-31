@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build --turbopack && node scripts/migrate.mjs",
+    "build": "next build --turbopack",
+    "prestart": "node scripts/migrate.mjs",
     "start": "node scripts/start.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -42,5 +43,8 @@
     "eslint-config-next": "15.5.9",
     "typescript": "^5",
     "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }
