@@ -45,6 +45,8 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
     initials: string;
     rating: string;
     unit: string | null;
+    subject: string | null;
+    semester: number | null;
     file_size: number | null;
     visibility: string;
     audience_label: string | null;
@@ -89,7 +91,11 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
     <div className="page detail-grid">
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <BackLink href="/notes" label="Back to Notes & PYQs" />
-        <div className="caption muted">Notes / B.Tech CSE · Sem 5 · Sec A / Unit 3</div>
+        <div className="caption muted">
+          Notes / {note.subject || note.unit || "Campus"}
+          {note.semester ? ` · Sem ${note.semester}` : ""}
+          {note.unit ? ` / ${note.unit}` : ""}
+        </div>
         <h1 className="h1">{note.title}</h1>
         <AudienceBadge visibility={note.visibility} label={note.audience_label} />
         {note.edited_at ? <div className="caption muted">edited {new Date(note.edited_at).toLocaleString()}</div> : null}

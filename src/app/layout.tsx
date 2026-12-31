@@ -42,20 +42,26 @@ export const metadata: Metadata = {
     description: APP_SOCIAL_LINE,
     siteName: APP_NAME,
     type: "website",
+    images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: APP_NAME }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: APP_NAME,
     description: APP_SOCIAL_LINE,
+    images: ["/brand/og.png"],
   },
   icons: {
-    icon: "/icons/icon-192.png",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
     apple: "/icons/apple-touch-icon.png",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#80aceb",
+  themeColor: "#1D64B3",
   width: "device-width",
   initialScale: 1,
 };

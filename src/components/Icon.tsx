@@ -5,20 +5,25 @@ import {
   Calendar,
   Check,
   ChevronRight,
+  ClipboardList,
   Code,
   Copy,
   Heart,
   House,
+  Library,
+  Megaphone,
   Menu,
   MessageCircle,
   MoreHorizontal,
   Newspaper,
   NotebookPen,
+  PackageSearch,
   Pencil,
   Plus,
   Search,
   Settings,
   Share2,
+  Shield,
   ShieldCheck,
   Upload,
   User,
@@ -30,13 +35,18 @@ import { GLASS_SVG } from "@/art/glass-markup";
 export type IconName =
   | "home"
   | "notes"
+  | "library"
+  | "forms"
   | "code"
   | "news"
+  | "notices"
   | "events"
   | "chat"
   | "circles"
   | "search"
+  | "lost"
   | "settings"
+  | "admin"
   | "profile"
   | "activity"
   | "plus"
@@ -69,13 +79,18 @@ const TONE: Record<IconTone, string> = {
 const LINE: Record<IconName, LucideIcon> = {
   home: House,
   notes: NotebookPen,
+  library: Library,
+  forms: ClipboardList,
   code: Code,
   news: Newspaper,
+  notices: Megaphone,
   events: Calendar,
   chat: MessageCircle,
   circles: Users,
   search: Search,
+  lost: PackageSearch,
   settings: Settings,
+  admin: Shield,
   profile: User,
   activity: Bell,
   plus: Plus,

@@ -25,13 +25,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       title: event.title,
       description,
       type: "website",
-      images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: event.title }],
+      images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: event.title }],
     },
     twitter: {
       card: "summary",
       title: event.title,
       description,
-      images: ["/icons/icon-512.png"],
+      images: ["/brand/og.png"],
     },
   };
 }
