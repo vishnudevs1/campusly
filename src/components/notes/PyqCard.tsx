@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { APP_SAMPLE_LABEL } from "@/brand";
 
 export function PyqCard({
   id,
@@ -10,6 +9,7 @@ export function PyqCard({
   pages,
   sizeLabel,
   saved,
+  semester,
 }: {
   id: string;
   title: string;
@@ -19,6 +19,7 @@ export function PyqCard({
   pages: number;
   sizeLabel: string;
   saved?: boolean;
+  semester?: number | null;
 }) {
   return (
     <article className="nr nr-card nr-pyq" data-testid="pyq-card">
@@ -40,7 +41,7 @@ export function PyqCard({
         </div>
       </div>
       <div className="nr-tags">
-        <span className="nr-tag">VGU · {APP_SAMPLE_LABEL}</span>
+        <span className="nr-tag">VGU{semester ? ` · Sem ${semester}` : ""}</span>
         <span className="nr-tag">PYQ</span>
         {saved ? <span className="nr-tag nr-success">Saved offline</span> : null}
       </div>

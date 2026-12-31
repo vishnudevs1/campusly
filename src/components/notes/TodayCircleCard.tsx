@@ -1,13 +1,16 @@
 import Link from "next/link";
-import { APP_SAMPLE_LABEL } from "@/brand";
 
 export function TodayCircleCard({
   themeLabel,
+  batchLabel,
+  circleHref,
   shares,
   deadlines,
   events,
 }: {
   themeLabel: string;
+  batchLabel: string;
+  circleHref: string;
   shares: Array<{ href: string; title: string; meta: string; kind: string; initials: string }>;
   deadlines: Array<{ title: string; when: string; left: string; urgent?: boolean }>;
   events: Array<{ title: string; when: string }>;
@@ -23,15 +26,16 @@ export function TodayCircleCard({
         </div>
         <div className="nr-row nr-between">
           <div className="nr-title" style={{ font: "600 20px/26px var(--font-display)" }}>
-            {APP_SAMPLE_LABEL}
+            {batchLabel}
           </div>
-          <Link href="/circles/cir-cs4b" className="nr-btn icon" aria-label="Open VGU CSE circle">
+          <Link href={circleHref} className="nr-btn icon" aria-label="Open your circle">
             →
           </Link>
         </div>
       </div>
       <div className="nr-circle-sec">
         <div className="nr-label">New shares · {shares.length}</div>
+        {shares.length === 0 ? <p className="nr-meta">No new shares in your circle yet.</p> : null}
         {shares.map((share) => (
           <Link key={share.href} href={share.href} className="nr-row" style={{ gap: 10 }}>
             <span className="nr-avatar" aria-hidden>
@@ -47,6 +51,7 @@ export function TodayCircleCard({
       </div>
       <div className="nr-circle-sec">
         <div className="nr-label">Upcoming deadlines · {deadlines.length}</div>
+        {deadlines.length === 0 ? <p className="nr-meta">No upcoming deadlines.</p> : null}
         {deadlines.map((item) => (
           <div key={item.title} className="nr-deadline">
             <div className="nr-grow">
@@ -59,6 +64,7 @@ export function TodayCircleCard({
       </div>
       <div className="nr-circle-sec">
         <div className="nr-label">This week · student events</div>
+        {events.length === 0 ? <p className="nr-meta">No student events this week.</p> : null}
         {events.map((event) => (
           <div key={event.title} className="nr-row">
             <div className="nr-grow nr-sm-title">{event.title}</div>

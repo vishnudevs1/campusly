@@ -1,13 +1,21 @@
-export function BrandLockup() {
+export function BrandMark({ mono = false }: { mono?: boolean }) {
+  const fill = mono ? "currentColor" : "#1D64B3";
   return (
-    <span className="brand">
-      <img className="brand-lockup brand-lockup-light" src="/brand/lockup.svg" alt="Campusly" height={28} />
-      <img className="brand-lockup brand-lockup-dark" src="/brand/lockup-dark.svg" alt="" height={28} />
-    </span>
+    <svg className="brand-mark" viewBox="0 0 13 13" width={22} height={22} aria-hidden="true" shapeRendering="crispEdges">
+      <path
+        d="M 2 0 H 13 V 5 H 8 V 2 H 2 Z M 2 2 V 11 H 8 V 13 H 0 V 2 Z M 8 8 H 13 V 11 H 8 Z"
+        fill={fill}
+        fillRule="evenodd"
+      />
+    </svg>
   );
 }
 
-export function BrandMark({ mono = false }: { mono?: boolean }) {
-  const src = mono ? "/brand/mark-mono-black.svg" : "/brand/mark.svg";
-  return <img className="brand-mark" src={src} alt="" width={22} height={22} />;
+export function BrandLockup() {
+  return (
+    <span className="brand">
+      <BrandMark />
+      <span className="brand-word">Campusly</span>
+    </span>
+  );
 }
