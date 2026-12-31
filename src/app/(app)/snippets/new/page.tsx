@@ -16,7 +16,7 @@ export default function NewSnippetPage() {
         language: formData.get("language"),
         code: formData.get("code"),
         description: formData.get("description"),
-        linkedNoteId: formData.get("linkedNoteId"),
+        linkedNoteId: formData.get("linkedNoteId") || undefined,
         visibility: formData.get("visibility") || "circle",
         recipientIds: String(formData.get("recipientIds") || "")
           .split(",")
@@ -43,7 +43,6 @@ export default function NewSnippetPage() {
     <div className="page" style={{ maxWidth: 640 }}>
       <h1 className="h1">New snippet</h1>
       <form action={onSubmit} className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <input type="hidden" name="linkedNoteId" value="note-dp-trees" />
         <input className="field" name="title" placeholder="Title" required />
         <select className="field" name="language" defaultValue="TypeScript">
           {["Solidity", "C++", "Python", "TypeScript", "SQL"].map((l) => (

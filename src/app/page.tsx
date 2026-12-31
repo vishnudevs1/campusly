@@ -72,9 +72,9 @@ export default function LandingPage() {
       <header className="pl-nav">
         <BrandLockup />
         <nav className="pl-nav-links">
-          <Link href="/share/notes/note-dp-trees">Notes</Link>
-          <Link href="/share/snippets/snip-x402">Snippets</Link>
-          <Link href="/e/evt-unifest">Events</Link>
+          <Link href="/notes">Notes</Link>
+          <Link href="/snippets">Snippets</Link>
+          <Link href="/events">Events</Link>
           <Link href="/chat">Lounges</Link>
           <Link href="/sign-in" className="pl-signin">
             Sign in

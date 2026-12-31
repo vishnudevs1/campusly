@@ -48,10 +48,18 @@ export async function POST(request: Request) {
       await recordWaitlist(email);
       return NextResponse.json({ error: PILOT_BETA_MESSAGE, waitlist: true }, { status: 403 });
     }
-    return NextResponse.json({ ok: true, demo: true, hint: DEMO_OTP });
+    try {
+      const { issueOtp } = await import("@/lib/otp");
+      const result = await issueOtp(email);
+      return NextResponse.json({ ok: true, demo: result.demo, hint: result.demo ? DEMO_OTP : undefined });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not send code";
+      return NextResponse.json({ error: message }, { status: 503 });
+    }
   }
   if (body.action === "verify") {
-    if ((body.code ?? "") !== DEMO_OTP) {
+    const { verifyOtp } = await import("@/lib/otp");
+    if (!(await verifyOtp(email, body.code ?? ""))) {
       return NextResponse.json({ error: "Invalid code" }, { status: 400 });
     }
     let allowed = invited;
