@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { sql } from "@/lib/db";
 import { formatEventSpan } from "@/lib/format";
+import { ensureVguEvents } from "@/lib/vgu-event-seed";
 import { MADE_UP_EVENT_IDS, UNIFEST_PROGRAMME, VGU_EVENT_DEADLINES, VGU_EVENTS } from "@/seed/vgu-events";
 
 describe("vgu event seed", () => {
@@ -36,5 +38,18 @@ describe("vgu event seed", () => {
   it("formats a multi-day span", () => {
     expect(formatEventSpan("2027-01-16T09:00:00+05:30", "2027-01-20T20:00:00+05:30")).toContain("16 Jan 2027");
     expect(formatEventSpan("2027-01-16T09:00:00+05:30", "2027-01-20T20:00:00+05:30")).toContain("20 Jan 2027");
+  });
+
+  it("repairs pending seeded events without republishing a moderator rejection", async () => {
+    await ensureVguEvents(sql);
+    await sql("update events set approval_status = 'rejected' where id = 'evt-convocation'");
+    await sql("update events set approval_status = 'pending' where id = 'evt-unifest'");
+    await ensureVguEvents(sql);
+    const rows = await sql<{ id: string; approval_status: string }>(
+      "select id, approval_status from events where id in ('evt-convocation', 'evt-unifest')",
+    );
+    expect(rows.find((row) => row.id === "evt-convocation")?.approval_status).toBe("rejected");
+    expect(rows.find((row) => row.id === "evt-unifest")?.approval_status).toBe("approved");
+    await sql("update events set approval_status = 'approved' where id = 'evt-convocation'");
   });
 });

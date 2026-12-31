@@ -1,19 +1,23 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-let ipSeq = 30;
+let ipSeq = 0;
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
   ipSeq += 1;
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${(ipSeq % 200) + 1}` });
+  const octet = ((testInfo.workerIndex + 1) * 80 + ipSeq) % 250 + 1;
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${octet}` });
 });
 
 async function signIn(page: Page, email = "vishnu.kumar@vgu.ac.in") {
   await page.goto("/sign-in");
-  await page.locator("input.field:visible").first().fill(email);
+  await page.locator(".si-field:visible input").fill(email);
+  await page.locator("button.si-btn-primary:visible", { hasText: "Send 6-digit code" }).click();
   const code = "482917";
+  const boxes = page.locator(".otp-box:visible");
+  await boxes.first().waitFor();
   for (let i = 0; i < 6; i += 1) {
-    await page.locator(".otp-box:visible").nth(i).fill(code[i]!);
+    await boxes.nth(i).fill(code[i]!);
   }
   await page.locator("button:visible", { hasText: "Verify" }).click();
   await page.waitForURL(/\/(home|onboarding)/);
@@ -271,12 +275,8 @@ test("notes loading and list", async ({ page }) => {
 test("non-invited VGU email sees the private beta waitlist", async ({ page }) => {
   const email = `wait-${Date.now()}@vgu.ac.in`;
   await page.goto("/sign-in");
-  await page.locator("input.field:visible").first().fill(email);
-  const code = "482917";
-  for (let i = 0; i < 6; i += 1) {
-    await page.locator(".otp-box:visible").nth(i).fill(code[i]!);
-  }
-  await page.locator("button:visible", { hasText: "Verify" }).click();
+  await page.locator(".si-field:visible input").fill(email);
+  await page.locator("button.si-btn-primary:visible", { hasText: "Send 6-digit code" }).click();
   await page.waitForURL(/waitlist/);
   await expect(page.getByTestId("pilot-waitlist-title")).toHaveText("Campusly is in private beta");
   await expect(page.getByTestId("pilot-waitlist-done")).toBeVisible();
