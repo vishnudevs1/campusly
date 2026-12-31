@@ -289,7 +289,7 @@ test("lost and found shows marked sample items in pilot", async ({ page }) => {
   await expect(page.getByText("Sample", { exact: true }).first()).toBeVisible();
 });
 
-for (const path of ["/", "/sign-in", "/home", "/notes", "/chat/lounge-build", "/events/evt-unifest", "/e/evt-unifest", "/share/notes/note-dp-trees", "/settings", "/lost-found", "/planner", "/waitlist"]) {
+for (const path of ["/", "/sign-in", "/home", "/notes", "/chat/lounge-build", "/events/evt-unifest", "/e/evt-unifest", "/share/notes/note-dp-trees", "/settings", "/lost-found", "/planner", "/calendar", "/waitlist"]) {
   test(`axe ${path}`, async ({ page }) => {
     if (path !== "/" && path !== "/sign-in" && path !== "/waitlist" && !path.startsWith("/share")) await signIn(page);
     await page.goto(path);
