@@ -112,8 +112,8 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
       </div>
       <Mascot />
       {menuOpen ? (
-        <div className="modal-back" onClick={() => setMenuOpen(false)}>
-          <div className="modal" style={{ width: "min(360px, 100%)", maxHeight: "85vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+        <div className="mobile-drawer-back" onClick={() => setMenuOpen(false)}>
+          <aside className="mobile-drawer" onClick={(e) => e.stopPropagation()}>
             <div className="space">
               <BrandLockup />
               <button className="btn btn-ghost" aria-label="Close menu" onClick={() => setMenuOpen(false)}>
@@ -133,7 +133,18 @@ export function AppShell({ user, children }: { user: CampusUser; children: React
                 );
               })}
             </nav>
-          </div>
+            <div className="user-card">
+              <span className="avatar" style={{ background: "var(--lilac)", color: "var(--lilac-on)" }}>
+                {user.initials}
+              </span>
+              <div>
+                <div className="label">{user.name}</div>
+                <div className="caption muted mono">
+                  {user.college?.split(" ")[0] ?? "Campus"} · {user.branch} Sem {user.semester}
+                </div>
+              </div>
+            </div>
+          </aside>
         </div>
       ) : null}
       {hub ? (

@@ -262,6 +262,10 @@ h1, h2, h3, p { margin: 0; }
 
 .mobile-top, .bottom-nav { display: none; }
 .mobile-menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--color-text-primary); cursor: pointer; }
+.mobile-drawer-back { position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; justify-content: flex-start; background: var(--color-overlay); }
+.mobile-drawer { width: min(320px, 86vw); height: 100%; padding: 20px 16px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; background: var(--color-surface-raised); box-shadow: var(--shadow-lg); animation: mobile-drawer-in 160ms ease-out; }
+@keyframes mobile-drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .mobile-drawer { animation: none; } }
 .bottom-nav {
   position: sticky; bottom: 0;
   border-top: var(--border-width) solid var(--color-border);
