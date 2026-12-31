@@ -445,3 +445,17 @@ html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"]
   .si-mobile { display: flex; flex-direction: column; gap: 20px; padding: 24px 20px 48px; max-width: 440px; width: 100%; margin: 0 auto; }
   .si-mobile-verify { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
 }
+
+/* Section accents aligned with the product design */
+.page-notes .card { border-color: var(--lilac); background: var(--color-background); }
+.page-notes .nr-card { border-color: var(--lilac); }
+.page-notes .tag-note { border: 1px solid var(--lilac); border-radius: 9999px; background: var(--lilac-soft); color: var(--lilac-ink); }
+.page-events .card { border-color: var(--coral); background: var(--color-background); }
+.page-events .chip { border-color: var(--color-text-primary); background: var(--color-text-primary); color: var(--color-background); font-weight: 500; }
+.page-snippets .card { border-color: var(--lime); background: var(--color-background); }
+.page-snippets .tag-code { border: 1px solid var(--lime); border-radius: 9999px; background: var(--lime-soft); color: var(--lime-ink); }
+.page-snippets .code { background: var(--color-surface-subtle); color: var(--color-text-primary); }
+.page-snippets .code .ln { color: var(--color-text-muted); }
+.page-news .news-featured { background: var(--sky-soft); border-color: var(--sky); color: var(--color-text-primary); }
+.page-news .news-featured .muted, .page-news .news-featured .secondary, .page-news .news-featured a { color: var(--color-text-secondary); }
+.page-news .tag-news { border: 1px solid var(--sky); border-radius: 9999px; background: var(--sky-soft); color: var(--color-text-secondary); }

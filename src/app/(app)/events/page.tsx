@@ -15,7 +15,7 @@ export default async function EventsPage() {
     ? await sql<{ event_id: string; status: string }>("select event_id, status from rsvps where user_id = $1", [user.id])
     : [];
   return (
-    <div className="page">
+    <div className="page page-events">
       <PageHeader
         icon="events"
         tone="events"
