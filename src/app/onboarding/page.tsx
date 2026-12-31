@@ -92,9 +92,9 @@ export default function OnboardingPage() {
       <header className="auth-nav">
         <BrandLockup />
         <div className="progress">
-          <span className={step >= 1 ? "on" : ""} />
-          <span className={step >= 2 ? "on" : ""} />
-          <span className={step >= 3 ? "on" : ""} />
+          <span className={`bar ${step >= 1 ? "on" : ""}`} />
+          <span className={`bar ${step >= 2 ? "on" : ""}`} />
+          <span className={`bar ${step >= 3 ? "on" : ""}`} />
           <span className="caption muted mono">{step} / 3</span>
         </div>
         <button className="btn btn-ghost" onClick={() => void finish(true)}>

@@ -195,8 +195,8 @@ h1, h2, h3, p { margin: 0; }
 
 .onboard { max-width: 600px; margin: 0 auto; padding: 96px 24px; display: flex; flex-direction: column; gap: 28px; }
 .progress { display: flex; align-items: center; gap: 8px; }
-.progress span { width: 24px; height: 4px; border-radius: var(--radius-full); background: var(--control-off); border: 1px solid var(--control-off-border); box-sizing: border-box; }
-.progress span.on { background: var(--control-on); border-color: var(--control-on); }
+.progress .bar { width: 24px; height: 4px; border-radius: var(--radius-full); background: var(--control-off); border: 1px solid var(--control-off-border); box-sizing: border-box; }
+.progress .bar.on { background: var(--control-on); border-color: var(--control-on); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .shell { display: grid; grid-template-columns: var(--layout-sidebar-width) 1fr; min-height: 100vh; }
