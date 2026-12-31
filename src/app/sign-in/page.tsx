@@ -15,12 +15,16 @@ export default function SignInPage() {
   const [error, setError] = useState("");
   const [seconds, setSeconds] = useState(30);
   const [emailOtp, setEmailOtp] = useState(false);
-  const allowed = isAllowedEmail(email);
+  const [adminEmails, setAdminEmails] = useState<string[]>([]);
+  const allowed = isAllowedEmail(email) || adminEmails.includes(email.trim().toLowerCase());
 
   useEffect(() => {
     void fetch("/api/auth/config")
       .then((res) => res.json())
-      .then((data: { emailOtp?: boolean }) => setEmailOtp(Boolean(data.emailOtp)))
+      .then((data: { emailOtp?: boolean; adminEmails?: string[] }) => {
+        setEmailOtp(Boolean(data.emailOtp));
+        setAdminEmails(data.adminEmails ?? []);
+      })
       .catch(() => undefined);
   }, []);
 
