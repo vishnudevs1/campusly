@@ -67,7 +67,7 @@ Taken at 1440×900 and 390×844 against `npm run dev` with seeded VGU data.
 
 - `npm run test:unit` — 82 passed.
 - `TEST_BASE_URL=… npm run test:api` — 20 passed.
-- `npm run test:e2e` against a production build (`npm run build && npm start`) — 82 passed; one lounge-chat sticker test is order-dependent and flaked on a full run while passing on rerun (unrelated surface).
+- `npm run test:e2e` against a production build (`npm run build && npm start`) — 82 passed. The mobile lounge-chat sticker assertion used `.first()` over the whole page, which could match the hidden lounge preview in the sidebar; it now asserts on the visible `chat-message` list and passed the mobile flows file five times in a row.
 - `npx tsc --noEmit` and `npm run lint` — clean (4 pre-existing warnings in untouched admin/notice files).
 - Axe checks on `/events/evt-unifest` and `/e/evt-unifest` pass desktop and mobile.
 - No schema migration was needed: the ticket pass derives a stable code from event + user, and the organiser view reads the existing `rsvps` rows.
