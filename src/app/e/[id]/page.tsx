@@ -42,7 +42,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
   if (!event) notFound();
   return (
     <div>
-      <header className="landing-nav">
+      <header className="landing-nav ev-public-nav">
         <BrandLockup />
         <span className="chip">Public fest page</span>
       </header>
