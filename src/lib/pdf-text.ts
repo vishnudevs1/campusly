@@ -77,28 +77,37 @@ function normalizeText(raw: string): string {
  * Falls back to the simple parenthesised-text scrape older notices used when the
  * stream parser finds nothing.
  */
+const MAX_STREAM_BYTES = 2 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
+const MAX_STREAMS = 200;
+
 export function extractPdfText(bytes: Buffer): string {
   const raw = bytes.toString("latin1");
   const parts: string[] = [];
   const streamRe = /stream\r?\n?([\s\S]*?)endstream/g;
   let match: RegExpExecArray | null;
-  while ((match = streamRe.exec(raw))) {
+  let streams = 0;
+  let budget = MAX_TOTAL_BYTES;
+  while (budget > 0 && streams < MAX_STREAMS && (match = streamRe.exec(raw))) {
+    streams += 1;
     const chunk = match[1] ?? "";
     let content = "";
     try {
-      content = inflateSync(Buffer.from(chunk, "latin1")).toString("latin1");
+      content = inflateSync(Buffer.from(chunk, "latin1"), { maxOutputLength: MAX_STREAM_BYTES }).toString("latin1");
     } catch {
       try {
-        content = inflateRawSync(Buffer.from(chunk, "latin1")).toString("latin1");
+        content = inflateRawSync(Buffer.from(chunk, "latin1"), { maxOutputLength: MAX_STREAM_BYTES }).toString("latin1");
       } catch {
         content = /BT[\s\S]*ET/.test(chunk) ? chunk : "";
       }
     }
     if (!content) continue;
+    if (content.length > budget) content = content.slice(0, budget);
+    budget -= content.length;
     const text = textFromContent(content);
     if (text.trim()) parts.push(text);
   }
-  let extracted = normalizeText(parts.join("\n"));
+  let extracted = normalizeText(parts.join("\n")).slice(0, MAX_TOTAL_BYTES);
   if (extracted.length > 0) return extracted;
   const crude = raw
     .match(/\(([^)]+)\)/g)

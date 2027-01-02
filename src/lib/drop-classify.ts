@@ -123,7 +123,7 @@ export function extractDateTime(text: string): { date: string; time?: string } |
   };
 
   for (const match of text.matchAll(new RegExp(`\\b(\\d{1,2})\\s*[-–—]\\s*(\\d{1,2})\\s+${MONTH},?\\s*(20\\d{2})?`, "gi"))) {
-    push(match, validDate(Number(match[3] ?? yearNow), MONTHS[match[4]!.slice(0, 3).toLowerCase()]!, Number(match[1])));
+    push(match, validDate(Number(match[4] ?? yearNow), MONTHS[match[3]!.slice(0, 3).toLowerCase()]!, Number(match[1])));
   }
   for (const match of text.matchAll(new RegExp(`\\b${MONTH}\\s+(\\d{1,2})\\s*[-–—]\\s*(\\d{1,2}),?\\s*(20\\d{2})?`, "gi"))) {
     push(match, validDate(Number(match[4] ?? yearNow), MONTHS[match[1]!.slice(0, 3).toLowerCase()]!, Number(match[2])));

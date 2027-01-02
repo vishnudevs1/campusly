@@ -185,19 +185,22 @@ export async function prepareSubmission(submission: DropSubmission): Promise<Pre
 export async function findDropDuplicate(
   kind: DropKind,
   input: { title?: string; url?: string },
+  viewer?: Pick<CampusUser, "id"> | null,
 ): Promise<DropDuplicate | null> {
   const title = (input.title ?? "").trim();
   const url = (input.url ?? "").trim().replace(/\/+$/, "");
+  const viewerId = viewer?.id ?? "";
   if (!title && !url) return null;
   switch (kind) {
     case "forms": {
       const rows = await sqlAs<{ id: string; title: string }>(
         SYSTEM,
         `select id, title from form_tasks
-         where ($1 <> '' and lower(rtrim(url, '/')) = lower($1))
-            or ($2 <> '' and lower(trim(title)) = lower($2))
+         where (personal = false or author_id = $3)
+           and (($1 <> '' and lower(rtrim(url, '/')) = lower($1))
+             or ($2 <> '' and lower(trim(title)) = lower($2)))
          limit 1`,
-        [url, title],
+        [url, title, viewerId],
       );
       return rows[0] ? { kind, id: rows[0].id, title: rows[0].title, href: "/forms" } : null;
     }
@@ -214,16 +217,22 @@ export async function findDropDuplicate(
     case "notes": {
       const rows = await sqlAs<{ id: string; title: string }>(
         SYSTEM,
-        `select id, title from notes where $1 <> '' and lower(trim(title)) = lower($1) limit 1`,
-        [title],
+        `select id, title from notes
+         where $1 <> '' and lower(trim(title)) = lower($1)
+           and (author_id = $2 or visibility = 'everyone')
+         limit 1`,
+        [title, viewerId],
       );
       return rows[0] ? { kind, id: rows[0].id, title: rows[0].title, href: `/notes/${rows[0].id}` } : null;
     }
     case "snippets": {
       const rows = await sqlAs<{ id: string; title: string }>(
         SYSTEM,
-        `select id, title from snippets where $1 <> '' and lower(trim(title)) = lower($1) limit 1`,
-        [title],
+        `select id, title from snippets
+         where $1 <> '' and lower(trim(title)) = lower($1)
+           and (author_id = $2 or visibility = 'everyone')
+         limit 1`,
+        [title, viewerId],
       );
       return rows[0] ? { kind, id: rows[0].id, title: rows[0].title, href: `/snippets/${rows[0].id}` } : null;
     }
@@ -232,10 +241,11 @@ export async function findDropDuplicate(
         SYSTEM,
         `select id, title from news
          where deleted_at is null
+           and (approval_status = 'approved' or author_id = $3)
            and (($1 <> '' and lower(rtrim(url, '/')) = lower($1))
              or ($2 <> '' and lower(trim(title)) = lower($2)))
          limit 1`,
-        [url, title],
+        [url, title, viewerId],
       );
       return rows[0] ? { kind, id: rows[0].id, title: rows[0].title, href: "/news" } : null;
     }
@@ -244,18 +254,23 @@ export async function findDropDuplicate(
         SYSTEM,
         `select id, title from notices
          where status <> 'rejected'
+           and (status = 'published' or author_id = $3)
            and (($1 <> '' and lower(rtrim(coalesce(source_url, ''), '/')) = lower($1))
              or ($2 <> '' and lower(trim(title)) = lower($2)))
          limit 1`,
-        [url, title],
+        [url, title, viewerId],
       );
       return rows[0] ? { kind, id: rows[0].id, title: rows[0].title, href: "/notices" } : null;
     }
     case "events": {
       const rows = await sqlAs<{ id: string; title: string }>(
         SYSTEM,
-        `select id, title from events where deleted_at is null and $1 <> '' and lower(trim(title)) = lower($1) limit 1`,
-        [title],
+        `select id, title from events
+         where deleted_at is null
+           and (approval_status = 'approved' or author_id = $2)
+           and $1 <> '' and lower(trim(title)) = lower($1)
+         limit 1`,
+        [title, viewerId],
       );
       return rows[0] ? { kind, id: rows[0].id, title: rows[0].title, href: `/events/${rows[0].id}` } : null;
     }
@@ -272,21 +287,26 @@ export async function findDropDuplicate(
     case "startups": {
       const rows = await sqlAs<{ id: string; name: string }>(
         SYSTEM,
-        `select id, name from startups where deleted_at is null and $1 <> '' and lower(trim(name)) = lower($1) limit 1`,
-        [title],
+        `select id, name from startups
+         where deleted_at is null
+           and (approval_status = 'approved' or submitter_id = $2)
+           and $1 <> '' and lower(trim(name)) = lower($1)
+         limit 1`,
+        [title, viewerId],
       );
       return rows[0] ? { kind, id: rows[0].id, title: rows[0].name, href: `/startups/${rows[0].id}` } : null;
     }
   }
 }
 
-export async function buildDropPreview(_user: CampusUser, submission: DropSubmission): Promise<DropPreview> {
+export async function buildDropPreview(user: CampusUser, submission: DropSubmission): Promise<DropPreview> {
   const prepared = await prepareSubmission(submission);
   const draft = await classifyDrop(prepared);
   const kind = draft.destination === "not-sure" ? draft.bestGuess : draft.destination;
   const url = draft.sourceUrl || str(draft.fields.url) || str(draft.fields.website);
   const title = draft.title || str(draft.fields.name) || str(draft.fields.item);
-  const duplicate = await findDropDuplicate(kind, { title, url });
+  const matchTitle = kind === "lost-found" ? str(draft.fields.item) || title : title;
+  const duplicate = await findDropDuplicate(kind, { title: matchTitle, url }, user);
   return {
     draft,
     duplicate,
@@ -320,10 +340,16 @@ export async function confirmDrop(user: CampusUser, input: DropConfirmInput): Pr
     str(fields.name) ||
     str(fields.item) ||
     "Untitled drop";
-  const duplicate = await findDropDuplicate(kind, {
-    title,
-    url: str(fields.url) || str(fields.website) || sourceUrl,
-  });
+  const matchTitle =
+    kind === "lost-found" ? str(fields.item) || title : kind === "startups" ? str(fields.name) || title : title;
+  const duplicate = await findDropDuplicate(
+    kind,
+    {
+      title: matchTitle,
+      url: str(fields.url) || str(fields.website) || sourceUrl,
+    },
+    user,
+  );
   if (duplicate && !input.force) {
     throw new DropError(`Already in ${kind}: ${duplicate.title}`, 409, duplicate);
   }
@@ -481,26 +507,29 @@ export async function confirmDrop(user: CampusUser, input: DropConfirmInput): Pr
       const categoryRaw = str(fields.category).toLowerCase();
       const summary = str(fields.summary);
       const deadline = fields.deadline === undefined ? undefined : normalizeDateTimeInput(fields.deadline);
-      await sqlAs(
-        SYSTEM,
-        `update notices set
-           title = $2,
-           summary = case when $3 <> '' then $3 else summary end,
-           category = case when $4 <> '' then $4 else category end,
-           deadline = case when $5::timestamptz is not null then $5::timestamptz else deadline end,
-           department = case when $6 <> '' then $6 else department end,
-           audience = case when $7 <> '' then $7 else audience end
-         where id = $1`,
-        [
-          draft.id,
-          title,
-          summary,
-          (NOTICE_CATEGORY_VALUES as readonly string[]).includes(categoryRaw) ? categoryRaw : "",
-          deadline ?? null,
-          str(fields.department),
-          str(fields.audience),
-        ],
-      );
+      if (!draft.duplicate) {
+        await sqlAs(
+          SYSTEM,
+          `update notices set
+             title = $2,
+             summary = case when $3 <> '' then $3 else summary end,
+             category = case when $4 <> '' then $4 else category end,
+             deadline = case when $5::timestamptz is not null then $5::timestamptz else deadline end,
+             department = case when $6 <> '' then $6 else department end,
+             audience = case when $7 <> '' then $7 else audience end
+           where id = $1 and author_id = $8 and status = 'draft'`,
+          [
+            draft.id,
+            title,
+            summary,
+            (NOTICE_CATEGORY_VALUES as readonly string[]).includes(categoryRaw) ? categoryRaw : "",
+            deadline ?? null,
+            str(fields.department),
+            str(fields.audience),
+            user.id,
+          ],
+        );
+      }
       return { id: draft.id, href: "/notices", destination: kind, queued: true };
     }
     case "events": {
@@ -569,6 +598,14 @@ export async function confirmDrop(user: CampusUser, input: DropConfirmInput): Pr
         throw new DropError(parsed.error.issues[0]?.message ?? "Check the startup details", 400);
       }
       const data = parsed.data;
+      const checks = await checkLinksForUser(
+        user.id,
+        new Date(user.created_at),
+        [data.website, /^https?:\/\//i.test(data.contact) ? data.contact : ""].filter(Boolean).join(" "),
+      );
+      if (checks.some((check) => check.verdict === "blocked")) {
+        throw new DropError("Link removed: flagged as spam", 400);
+      }
       const id = `startup-${crypto.randomUUID()}`;
       const slug = await StartupCatalog.uniqueSlug(data.name);
       await sql(

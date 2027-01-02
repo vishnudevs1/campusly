@@ -200,9 +200,12 @@ const FIELD_DEFS: Record<DropKind, FieldDef[]> = {
 
 function toLocalInput(value: unknown): string {
   const raw = String(value ?? "");
-  const match = raw.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
-  if (match) return `${match[1]}T${match[2]}`;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw}T23:59`;
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+  if (!hasZone) {
+    const match = raw.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+    if (match) return `${match[1]}T${match[2]}`;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw}T23:59`;
+  }
   const parsed = new Date(raw);
   if (!Number.isNaN(parsed.getTime())) {
     const ist = new Date(parsed.getTime() + 330 * 60_000);

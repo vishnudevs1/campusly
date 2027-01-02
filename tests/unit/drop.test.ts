@@ -112,6 +112,8 @@ describe("drop classifier rules", () => {
       time: "09:30",
     });
     expect(extractDateTime("Form closes 25/01/2027")).toEqual({ date: "2027-01-25" });
+    expect(extractDateTime("Hackathon 14-15 Feb 2027")).toEqual({ date: "2027-02-14" });
+    expect(extractDateTime("Hackathon 14–15 Feb")?.date).toMatch(/^\d{4}-02-14$/);
     expect(normalizeDateTimeInput("2027-02-10T10:30")).toBe("2027-02-10T10:30:00+05:30");
     expect(normalizeDateTimeInput("2027-02-10")).toBe("2027-02-10T23:59:00+05:30");
     expect(localIso("2027-02-10", "10:00")).toBe("2027-02-10T10:00:00+05:30");
