@@ -1,7 +1,6 @@
 import { sql } from "./db";
 import { checkLinksForUser, rewriteBlockedLinks } from "./link-safety";
 import { publish } from "./live";
-import { cacheInvalidate } from "./cache";
 
 export async function enqueue(kind: string, payload: unknown, collegeId = "col-vgu") {
   const id = crypto.randomUUID();
@@ -98,8 +97,6 @@ async function runLinkCheck(payload: Record<string, string>) {
     ],
   );
   publish(payload.conversationId, { type: "message", id: payload.messageId });
-  cacheInvalidate(`chat:${payload.conversationId}:`);
-  cacheInvalidate("feed:");
 }
 
 async function runNotify(payload: Record<string, string>) {

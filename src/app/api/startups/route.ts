@@ -1,7 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
-import { cacheInvalidate } from "@/lib/cache";
 import { collegeIdOf } from "@/lib/college";
 import { sql, sqlAs } from "@/lib/db";
 import { checkLinksForUser } from "@/lib/link-safety";
@@ -163,7 +162,6 @@ export async function POST(request: Request) {
         targetId: body.id,
         reason: note || "Reviewed from the startups queue",
       });
-      cacheInvalidate("startups:");
       revalidatePath("/startups");
       revalidatePath("/admin/startups");
       return NextResponse.json({ ok: true, approvalStatus: status });

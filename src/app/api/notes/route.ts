@@ -2,7 +2,6 @@ import { revalidatePath } from "next/cache";
 import { after, NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
 import { parseAudience, saveNoteAudience } from "@/lib/audience";
-import { cacheInvalidate } from "@/lib/cache";
 import { collegeIdOf } from "@/lib/college";
 import { sql } from "@/lib/db";
 import { drainJobs } from "@/lib/jobs";
@@ -75,7 +74,6 @@ export async function POST(request: Request) {
     [`thread-${id}`, id, title, college],
   );
   await saveNoteAudience(id, user, audience);
-  cacheInvalidate("feed:");
   invalidatePublicSnapshot();
   revalidatePath("/notes");
   revalidatePath("/home");

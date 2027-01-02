@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { getIdentity } from "../../cursor/identity";
-import { sql } from "./db";
+import { sql, sqlAs } from "./db";
 import { SESSION_TTL_SEC, sessionExpiry, shouldSlideSession } from "./session-policy";
 
 export type CampusUser = {
@@ -49,7 +49,9 @@ export async function getUserById(id: string): Promise<CampusUser | null> {
   return rows[0] ?? null;
 }
 
-async function hydrateUser(user: CampusUser | null): Promise<CampusUser | null> {
+type RoleListFlags = { moderatorWhitelisted?: boolean; facultyAllowed?: boolean };
+
+async function hydrateUser(user: CampusUser | null, flags: RoleListFlags = {}): Promise<CampusUser | null> {
   if (!user) return null;
   const { applyAdminEmail, isBanned, revokeSessions } = await import("./moderation");
   if (isBanned(user)) {
@@ -58,10 +60,10 @@ async function hydrateUser(user: CampusUser | null): Promise<CampusUser | null> 
   }
   const next = await applyAdminEmail(user);
   const { applyModeratorWhitelist } = await import("./moderators");
-  await applyModeratorWhitelist(next);
+  await applyModeratorWhitelist(next, flags.moderatorWhitelisted);
   if (next.role !== "admin") {
     const { applyFacultyAllowlist } = await import("./faculty");
-    await applyFacultyAllowlist(next);
+    await applyFacultyAllowlist(next, flags.facultyAllowed);
   }
   return next;
 }
@@ -99,15 +101,28 @@ export async function slideSession(token: string): Promise<boolean> {
   return true;
 }
 
-async function userFromToken(token: string): Promise<CampusUser | null> {
-  const hashed = await sql<{ user_id: string; expires_at: string }>(
-    "select user_id, expires_at from sessions where token_hash = $1",
+type SessionLookup = CampusUser & { moderator_whitelisted: boolean; faculty_allowed: boolean };
+
+async function userFromToken(token: string): Promise<{ user: CampusUser; flags: RoleListFlags } | null> {
+  // Runs before the actor is known, so it reads under the anonymous role the
+  // way the session lookup itself does; the allowlist policies allow that.
+  const rows = await sqlAs<SessionLookup>(
+    null,
+    `select u.*,
+            exists (
+              select 1 from moderator_whitelist w where lower(w.email) = lower(u.email)
+            ) as moderator_whitelisted,
+            exists (
+              select 1 from faculty_allowlist f where f.email = lower(u.email)
+            ) as faculty_allowed
+       from sessions s join users u on u.id = s.user_id
+      where s.token_hash = $1 and s.expires_at > now()`,
     [tokenHash(token)],
   );
-  if (hashed[0] && new Date(hashed[0].expires_at).getTime() > Date.now()) {
-    return getUserById(hashed[0].user_id);
-  }
-  return null;
+  const row = rows[0];
+  if (!row) return null;
+  const { moderator_whitelisted: moderatorWhitelisted, faculty_allowed: facultyAllowed, ...user } = row;
+  return { user: user as CampusUser, flags: { moderatorWhitelisted, facultyAllowed } };
 }
 
 export const getSessionUser = cache(async function getSessionUser(): Promise<CampusUser | null> {
@@ -147,7 +162,9 @@ export const getSessionUser = cache(async function getSessionUser(): Promise<Cam
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
   if (!token) return null;
-  const user = await hydrateUser(await userFromToken(token));
+  const found = await userFromToken(token);
+  if (!found) return null;
+  const user = await hydrateUser(found.user, found.flags);
   if (!user) return null;
   const { isPilotInvited } = await import("./pilot");
   if (!(await isPilotInvited(user.email))) return null;

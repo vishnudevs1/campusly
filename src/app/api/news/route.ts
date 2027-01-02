@@ -1,21 +1,33 @@
 import { revalidatePath } from "next/cache";
 import { after, NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
-import { cacheInvalidate } from "@/lib/cache";
 import { collegeIdOf } from "@/lib/college";
+import { DEFAULT_COLLEGE_ID } from "@/lib/college";
 import { canApproveContent } from "@/lib/content-approval";
+import { cursorStamp, decodeCursor, encodeCursor, pageLimit } from "@/lib/cursor";
 import { sql, sqlAs } from "@/lib/db";
 import { drainJobs } from "@/lib/jobs";
 import { checkLinksForUser } from "@/lib/link-safety";
 import { clientIp, rateLimit, tooMany } from "@/lib/rate-limit";
 
-export async function GET() {
-  const rows = await sql(
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const college = url.searchParams.get("college") || DEFAULT_COLLEGE_ID;
+  const limit = pageLimit(url.searchParams.get("limit"), 20);
+  const cursor = decodeCursor(url.searchParams.get("cursor"));
+  const rows = await sql<{ id: string; title: string; source: string; created_at: string }>(
     `select id, title, source, created_at from news
-     where college_id = 'col-vgu' and approval_status = 'approved' and deleted_at is null and hidden = false
-     order by created_at desc, id desc limit 20`,
+     where college_id = $1 and approval_status = 'approved' and deleted_at is null and hidden = false
+       and ($2::timestamptz is null or (created_at, id) < ($2::timestamptz, $3))
+     order by created_at desc, id desc
+     limit $4`,
+    [college, cursor?.at ?? null, cursor?.id ?? "", limit],
   );
-  return NextResponse.json({ items: rows }, { headers: { "cache-control": "public, s-maxage=30, stale-while-revalidate=120" } });
+  const last = rows[rows.length - 1];
+  return NextResponse.json({
+    items: rows,
+    next: rows.length === limit && last ? encodeCursor(cursorStamp(last.created_at), last.id) : null,
+  });
 }
 
 export async function POST(request: Request) {
@@ -41,7 +53,6 @@ export async function POST(request: Request) {
       [body.id, approvalStatus],
     );
     if (!updated.length) return NextResponse.json({ error: "News item not found" }, { status: 404 });
-    cacheInvalidate("news:");
     revalidatePath("/news");
     return NextResponse.json({ ok: true, approvalStatus });
   }
@@ -71,7 +82,6 @@ export async function POST(request: Request) {
     `insert into conversations (id, kind, item_kind, item_id, title, college_id) values ($1, 'thread', 'news', $2, $3, $4)`,
     [`thread-${id}`, id, title, college],
   );
-  cacheInvalidate("news:");
   revalidatePath("/news");
   after(() => drainJobs(2));
   return NextResponse.json({ id, linkState: check.verdict, approvalStatus });

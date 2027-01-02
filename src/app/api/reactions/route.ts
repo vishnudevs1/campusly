@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
-import { cacheInvalidate } from "@/lib/cache";
 import { collegeIdOf } from "@/lib/college";
 import { canReadConversation } from "@/lib/conversation-access";
 import { sql } from "@/lib/db";
@@ -27,7 +26,6 @@ export async function POST(request: Request) {
       `insert into reactions (message_id, user_id, emoji, college_id) values ($1, $2, $3, $4) on conflict do nothing`,
       [body.messageId, user.id, body.emoji, college],
     );
-    cacheInvalidate(`chat:${room[0].conversation_id}:`);
     return NextResponse.json({ ok: true });
   }
   if (body.action === "save" && body.noteId) {
@@ -39,7 +37,6 @@ export async function POST(request: Request) {
        update notes set saves = saves + 1 where id in (select note_id from ins)`,
       [body.noteId, user.id, college],
     );
-    cacheInvalidate("feed:");
     return NextResponse.json({ ok: true });
   }
   if (body.action === "like" && body.noteId) {
@@ -51,7 +48,6 @@ export async function POST(request: Request) {
        update notes set likes = likes + 1 where id in (select note_id from ins)`,
       [body.noteId, user.id, college],
     );
-    cacheInvalidate("feed:");
     return NextResponse.json({ ok: true });
   }
   if (body.action === "star" && body.snippetId) {

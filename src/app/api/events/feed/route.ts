@@ -1,15 +1,7 @@
 import { NextResponse } from "next/server";
-import { cacheGet, cacheSet, PUBLIC_CACHE, rememberJson } from "@/lib/cache";
 import { DEFAULT_COLLEGE_ID } from "@/lib/college";
 import { cursorStamp, decodeCursor, encodeCursor, pageLimit } from "@/lib/cursor";
 import { sqlAs } from "@/lib/db";
-
-const inflight = globalThis as unknown as { eventsFeedLoad?: Map<string, Promise<unknown>> };
-
-function loads() {
-  inflight.eventsFeedLoad ??= new Map();
-  return inflight.eventsFeedLoad;
-}
 
 async function loadFeed(college: string, cursorAt: string | null, cursorId: string, limit: number) {
   const rows = await sqlAs<{ id: string; title: string; starts_at: string; going: number; place: string }>(
@@ -35,20 +27,6 @@ export async function GET(request: Request) {
   const college = url.searchParams.get("college") || DEFAULT_COLLEGE_ID;
   const limit = pageLimit(url.searchParams.get("limit"), 20);
   const cursor = decodeCursor(url.searchParams.get("cursor"));
-  const key = `events:${college}:${cursor?.id ?? "start"}:${limit}`;
-  const cached = cacheGet<unknown>(key);
-  if (cached) {
-    rememberJson(request, cached, 120_000);
-    return NextResponse.json(cached, { headers: { "cache-control": PUBLIC_CACHE } });
-  }
-  const pending = loads().get(key) ?? loadFeed(college, cursor?.at ?? null, cursor?.id ?? "", limit);
-  loads().set(key, pending);
-  try {
-    const body = await pending;
-    cacheSet(key, body, 120_000);
-    rememberJson(request, body, 120_000);
-    return NextResponse.json(body, { headers: { "cache-control": PUBLIC_CACHE } });
-  } finally {
-    loads().delete(key);
-  }
+  const body = await loadFeed(college, cursor?.at ?? null, cursor?.id ?? "", limit);
+  return NextResponse.json(body);
 }

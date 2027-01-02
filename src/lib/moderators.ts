@@ -8,19 +8,23 @@ export function isMainAdmin(user: Pick<CampusUser, "email" | "role"> | null): bo
   return Boolean(primaryEmail && user.email.toLowerCase() === primaryEmail);
 }
 
-export async function applyModeratorWhitelist(user: CampusUser): Promise<CampusUser> {
+export async function applyModeratorWhitelist(user: CampusUser, knownWhitelisted?: boolean): Promise<CampusUser> {
   if (user.role === "admin") return user;
-  const rows = await sqlAs<{ email: string }>(
-    { id: "system", role: "admin" },
-    "select email from moderator_whitelist where lower(email) = lower($1)",
-    [user.email],
-  );
-  if (rows.length && user.role !== "moderator") {
+  const whitelisted =
+    knownWhitelisted ??
+    (
+      await sqlAs<{ email: string }>(
+        { id: "system", role: "admin" },
+        "select email from moderator_whitelist where lower(email) = lower($1)",
+        [user.email],
+      )
+    ).length > 0;
+  if (whitelisted && user.role !== "moderator") {
     await sqlAs({ id: "system", role: "admin" }, "update users set role = 'moderator' where id = $1 and role <> 'admin'", [
       user.id,
     ]);
     user.role = "moderator";
-  } else if (!rows.length && user.role === "moderator") {
+  } else if (!whitelisted && user.role === "moderator") {
     await sqlAs({ id: "system", role: "admin" }, "update users set role = 'student' where id = $1 and role = 'moderator'", [
       user.id,
     ]);

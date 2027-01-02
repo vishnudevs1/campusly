@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isUser, requireApiUser } from "@/lib/api";
-import { cacheInvalidate } from "@/lib/cache";
 import { publish } from "@/lib/live";
 import { QaBoard } from "@/lib/qa-board";
 import { clientIp, rateLimit, tooMany } from "@/lib/rate-limit";
@@ -57,7 +56,6 @@ export async function POST(request: Request) {
         { status: result.status },
       );
     }
-    cacheInvalidate(`chat:${result.conversationId}:`);
     publish(result.conversationId, { type: "qa", id: result.id });
     return NextResponse.json(result);
   }
@@ -73,7 +71,6 @@ export async function POST(request: Request) {
         { status: result.status },
       );
     }
-    cacheInvalidate(`chat:${result.conversationId}:`);
     publish(result.conversationId, { type: "qa", id: result.id });
     return NextResponse.json(result);
   }
@@ -81,7 +78,6 @@ export async function POST(request: Request) {
   if (!payload.messageId) return NextResponse.json({ error: "messageId required" }, { status: 400 });
   const result = await QaBoard.verify(user, payload.messageId);
   if (!result.ok) return NextResponse.json({ error: result.status === 403 ? "Forbidden" : "Not found" }, { status: result.status });
-  cacheInvalidate(`chat:${result.conversationId}:`);
   publish(result.conversationId, { type: "qa", id: payload.messageId });
   return NextResponse.json({ ok: true });
 }

@@ -92,10 +92,22 @@ describe("api endpoints", () => {
   });
 
   it("lists events and news and paginates their feeds", async () => {
-    const events = await api("/api/events");
+    const events = await api("/api/events?limit=1");
     expect(events.status).toBe(200);
-    const news = await api("/api/news");
+    const eventList = (await events.json()) as { items: Array<{ id: string }>; next: string | null };
+    expect(eventList.items).toHaveLength(1);
+    expect(eventList.next).toBeTruthy();
+    const nextEvents = await api(`/api/events?limit=1&cursor=${encodeURIComponent(eventList.next!)}`);
+    const eventListNext = (await nextEvents.json()) as { items: Array<{ id: string }> };
+    expect(eventListNext.items[0]?.id).not.toBe(eventList.items[0]?.id);
+    const news = await api("/api/news?limit=1");
     expect(news.status).toBe(200);
+    const newsList = (await news.json()) as { items: Array<{ id: string }>; next: string | null };
+    expect(newsList.items).toHaveLength(1);
+    expect(newsList.next).toBeTruthy();
+    const nextNews = await api(`/api/news?limit=1&cursor=${encodeURIComponent(newsList.next!)}`);
+    const newsListNext = (await nextNews.json()) as { items: Array<{ id: string }> };
+    expect(newsListNext.items[0]?.id).not.toBe(newsList.items[0]?.id);
     const eventFeed = await api("/api/events/feed?limit=1");
     const eventPage = (await eventFeed.json()) as { items: unknown[]; next: string | null };
     expect(eventPage.items).toHaveLength(1);

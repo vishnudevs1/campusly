@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { describe, expect, it } from "vitest";
 
 async function applyMigrations(db: PGlite) {
@@ -11,7 +12,7 @@ async function applyMigrations(db: PGlite) {
 
 describe("startup migrations", () => {
   it("seeds demo startups when users exist and stays safe after a demo reset", async () => {
-    const db = new PGlite();
+    const db = new PGlite({ extensions: { pg_trgm } });
     await applyMigrations(db);
     const seeded = await db.query<{ n: string }>("select count(*)::text as n from startups");
     expect(Number(seeded.rows[0]?.n ?? 0)).toBeGreaterThan(0);
@@ -25,7 +26,7 @@ describe("startup migrations", () => {
   }, 60_000);
 
   it("leaves non-demo founded years empty and survives slug collisions", async () => {
-    const db = new PGlite();
+    const db = new PGlite({ extensions: { pg_trgm } });
     const files = (await readdir("migrations")).filter((file) => file.endsWith(".sql")).sort();
     for (const file of files.filter((name) => name < "026_startups_design.sql")) {
       await db.exec(await readFile(`migrations/${file}`, "utf8"));

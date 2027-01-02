@@ -87,18 +87,35 @@ export async function fireDueReminders(now = plannerNow()) {
     repeat: string;
     remind_before_min: number;
     snoozed_until: string | null;
+    alert_minutes: number[] | null;
   }>(
     { id: "system", role: "admin" },
-    `select id, user_id, title, starts_at, repeat, remind_before_min, snoozed_until from planner_items`,
+    `select p.id, p.user_id, p.title, p.starts_at, p.repeat, p.remind_before_min, p.snoozed_until,
+            (select array_agg(a.remind_before_min) from planner_alerts a where a.reminder_id = p.id) as alert_minutes
+     from planner_items p
+     where exists (
+             select 1
+             from unnest(
+               coalesce(
+                 (select array_agg(a.remind_before_min) from planner_alerts a where a.reminder_id = p.id),
+                 array[p.remind_before_min]
+               )
+             ) as minutes(value)
+             where coalesce(p.snoozed_until, p.starts_at - make_interval(mins => minutes.value)) <= $1::timestamptz
+               and not exists (
+                 select 1 from planner_sends s
+                 where s.reminder_id = p.id
+                   and s.channel = 'in-app:' || minutes.value
+                   and s.fire_at = coalesce(p.snoozed_until, p.starts_at - make_interval(mins => minutes.value))
+               )
+           )
+        or (p.repeat in ('daily', 'weekly') and p.starts_at <= $1::timestamptz)
+        or (p.snoozed_until is not null and p.snoozed_until <= $1::timestamptz)`,
+    [now.toISOString()],
   );
   let fired = 0;
   for (const item of due) {
-    const alerts = await sqlAs<{ remind_before_min: number }>(
-      { id: "system", role: "admin" },
-      "select remind_before_min from planner_alerts where reminder_id = $1",
-      [item.id],
-    );
-    const minutes = alerts.length ? alerts.map((row) => row.remind_before_min) : [item.remind_before_min];
+    const minutes = item.alert_minutes?.length ? item.alert_minutes.map(Number) : [item.remind_before_min];
     for (const remindBefore of minutes) {
       const when = fireAt(new Date(item.starts_at), remindBefore, item.snoozed_until);
       if (when.getTime() > now.getTime()) continue;

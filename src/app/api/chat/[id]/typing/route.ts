@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
-import { cacheInvalidate } from "@/lib/cache";
 import { canReadConversation } from "@/lib/conversation-access";
 import { sql } from "@/lib/db";
 import { publish } from "@/lib/live";
@@ -23,7 +22,6 @@ export async function POST(
      on conflict (conversation_id, user_id) do update set until = excluded.until`,
     [id, user.id],
   );
-  cacheInvalidate(`chat:${id}:`);
   publish(id, { type: "typing" });
   return NextResponse.json({ ok: true });
 }

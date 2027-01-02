@@ -77,13 +77,17 @@ export async function importFacultyAllowlist(csv: string) {
   return count;
 }
 
-export async function applyFacultyAllowlist(user: CampusUser) {
-  const rows = await sqlAs<{ email: string }>(
-    { id: "system", role: "admin" },
-    "select email from faculty_allowlist where email = $1",
-    [user.email.toLowerCase()],
-  );
-  if (!rows[0] || user.role === "admin") return false;
+export async function applyFacultyAllowlist(user: CampusUser, knownAllowed?: boolean) {
+  const allowed =
+    knownAllowed ??
+    (
+      await sqlAs<{ email: string }>(
+        { id: "system", role: "admin" },
+        "select email from faculty_allowlist where email = $1",
+        [user.email.toLowerCase()],
+      )
+    ).length > 0;
+  if (!allowed || user.role === "admin") return false;
   await sqlAs({ id: "system", role: "admin" }, "update users set role = 'faculty' where id = $1", [user.id]);
   await sqlAs(
     { id: "system", role: "admin" },
