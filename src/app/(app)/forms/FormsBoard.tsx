@@ -44,7 +44,8 @@ export function FormsBoard() {
         style={{ display: "flex", flexDirection: "column", gap: 8 }}
         onSubmit={(event) => {
           event.preventDefault();
-          const form = new FormData(event.currentTarget);
+          const formEl = event.currentTarget;
+          const form = new FormData(formEl);
           void fetch("/api/forms", {
             method: "POST",
             headers: { "content-type": "application/json" },
@@ -59,16 +60,31 @@ export function FormsBoard() {
           }).then(async (res) => {
             const data = (await res.json()) as { error?: string };
             if (!res.ok) setError(data.error || "Could not save");
-            else setError("");
+            else {
+              setError("");
+              formEl.reset();
+            }
             await load();
           });
         }}
       >
         <strong>{canPostCampus ? "Post a campus form" : "Add a personal form"}</strong>
-        <input className="field" name="title" placeholder="Hostel form" required />
-        <input className="field" name="url" placeholder="https://forms.gle/..." required />
-        <input className="field" name="deadline" type="datetime-local" required />
-        <textarea className="field" name="note" placeholder="Optional note" />
+        <label className="label">
+          Form title
+          <input className="field" style={{ marginTop: 6 }} name="title" placeholder="Hostel form" required />
+        </label>
+        <label className="label">
+          Form link
+          <input className="field" style={{ marginTop: 6 }} name="url" type="url" placeholder="https://forms.gle/..." required />
+        </label>
+        <label className="label">
+          Deadline
+          <input className="field" style={{ marginTop: 6 }} name="deadline" type="datetime-local" required />
+        </label>
+        <label className="label">
+          Note (optional)
+          <textarea className="field textarea" style={{ marginTop: 6 }} name="note" placeholder="Who needs to fill it, what to bring" />
+        </label>
         {canPostCampus ? (
           <select className="field" name="audience" defaultValue="everyone">
             <option value="everyone">Everyone</option>
@@ -84,6 +100,12 @@ export function FormsBoard() {
           Save form
         </button>
       </form>
+      {items.length === 0 ? (
+        <div className="empty card">
+          <strong>No forms on your plate 🎉</strong>
+          <p>Add a personal reminder, or drop a campus form for everyone.</p>
+        </div>
+      ) : null}
       {items.map((item) => (
         <article key={item.id} className="card" data-testid="form-card">
           <div className="space">

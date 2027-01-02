@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ymdInZone } from "@/lib/calendar-month";
 
 type Book = {
   id: string;
   title: string;
-  starts_at: string;
+  starts_at: string | Date;
   status: string;
   library_name: string | null;
 };
@@ -16,6 +17,9 @@ export function LibraryBoard({ initialItems = [] }: { initialItems?: Book[] }) {
   const [dueAt, setDueAt] = useState("");
   const [issuedAt, setIssuedAt] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState("");
+  const [renewFor, setRenewFor] = useState<string | null>(null);
+  const [renewDate, setRenewDate] = useState("");
 
   async function load() {
     const res = await fetch("/api/library");
@@ -39,10 +43,18 @@ export function LibraryBoard({ initialItems = [] }: { initialItems?: Book[] }) {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ title, dueAt, issuedAt }),
-          }).then(() => {
+          }).then(async (res) => {
+            if (!res.ok) {
+              const data = (await res.json().catch(() => ({}))) as { error?: string };
+              setError(data.error || "That didn't save — give it another go.");
+              return;
+            }
+            setError("");
             setTitle("");
+            setIssuedAt("");
+            setDueAt("");
             setConfirm(false);
-            return load();
+            await load();
           });
         }}
       >
@@ -67,14 +79,34 @@ export function LibraryBoard({ initialItems = [] }: { initialItems?: Book[] }) {
               });
           }}
         />
-        <input className="field" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Book title" required />
-        <input className="field" value={issuedAt} onChange={(event) => setIssuedAt(event.target.value)} type="datetime-local" aria-label="Issue date" />
-        <input className="field" value={dueAt} onChange={(event) => setDueAt(event.target.value)} type="datetime-local" required aria-label="Due date" />
+        <label className="label">
+          Book title
+          <input className="field" style={{ marginTop: 6 }} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Book title" required />
+        </label>
+        <label className="label">
+          Issued on (optional)
+          <input className="field" style={{ marginTop: 6 }} value={issuedAt} onChange={(event) => setIssuedAt(event.target.value)} type="datetime-local" />
+        </label>
+        <label className="label">
+          Due date
+          <input className="field" style={{ marginTop: 6 }} value={dueAt} onChange={(event) => setDueAt(event.target.value)} type="datetime-local" required />
+        </label>
         {confirm ? <p className="caption">Check the OCR dates before saving.</p> : null}
+        {error ? (
+          <div className="alert" role="alert">
+            {error}
+          </div>
+        ) : null}
         <button className="btn btn-primary" type="submit">
           Save book
         </button>
       </form>
+      {items.length === 0 ? (
+        <div className="empty card">
+          <strong>No library drama yet</strong>
+          <p>Add a borrowed book or snap the slip and we&apos;ll ping you before it&apos;s due.</p>
+        </div>
+      ) : null}
       {items.map((item) => (
         <article key={item.id} className="card">
           <div className="space">
@@ -103,18 +135,43 @@ export function LibraryBoard({ initialItems = [] }: { initialItems?: Book[] }) {
                 className="btn btn-ghost"
                 type="button"
                 onClick={() => {
-                  const next = prompt("New due date (YYYY-MM-DD)");
-                  if (!next) return;
-                  void fetch(`/api/library/${item.id}`, {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({ action: "renewed", dueAt: `${next}T09:00:00+05:30` }),
-                  }).then(() => load());
+                  setRenewFor(renewFor === item.id ? null : item.id);
+                  setRenewDate(ymdInZone(item.starts_at));
                 }}
               >
                 Renewed
               </button>
             </div>
+          ) : null}
+          {item.status !== "returned" && renewFor === item.id ? (
+            <form
+              className="row"
+              style={{ marginTop: 8 }}
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!renewDate) return;
+                void fetch(`/api/library/${item.id}`, {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ action: "renewed", dueAt: `${renewDate}T09:00:00+05:30` }),
+                }).then(() => {
+                  setRenewFor(null);
+                  return load();
+                });
+              }}
+            >
+              <input
+                className="field"
+                type="date"
+                value={renewDate}
+                onChange={(event) => setRenewDate(event.target.value)}
+                aria-label={`New due date for ${item.title}`}
+                style={{ maxWidth: 200 }}
+              />
+              <button className="btn btn-primary" type="submit">
+                Save new due date
+              </button>
+            </form>
           ) : null}
         </article>
       ))}

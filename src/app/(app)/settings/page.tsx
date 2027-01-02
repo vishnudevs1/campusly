@@ -13,19 +13,52 @@ export default function SettingsPage() {
   const [lite, setLite] = useState("auto");
   const [email, setEmail] = useState("");
   const [college, setCollege] = useState("");
+  const [prefs, setPrefs] = useState({
+    notifyNotes: true,
+    eventReminders: true,
+    whatsappShares: true,
+    weeklyDigest: true,
+  });
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   useEffect(() => {
     setTheme(localStorage.getItem("campusly-theme") || "light");
     setLite(localStorage.getItem("campusly-lite") || "auto");
     void fetch("/api/profile")
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { user?: { email?: string; college?: string } } | null) => {
-        if (!data?.user) return;
-        setEmail(data.user.email ?? "");
-        setCollege(data.user.college ?? "");
-      })
+      .then(
+        (data: {
+          user?: { email?: string; college?: string; preferences?: Partial<typeof prefs> };
+        } | null) => {
+          if (!data?.user) return;
+          setEmail(data.user.email ?? "");
+          setCollege(data.user.college ?? "");
+          if (data.user.preferences) {
+            setPrefs((current) => ({ ...current, ...data.user!.preferences }));
+          }
+        },
+      )
       .catch(() => undefined);
   }, []);
+
+  function setPref(key: keyof typeof prefs, value: boolean) {
+    setPrefs((current) => ({ ...current, [key]: value }));
+    setSaveState("idle");
+  }
+
+  async function savePreferences() {
+    setSaveState("saving");
+    try {
+      const res = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ preferences: prefs }),
+      });
+      setSaveState(res.ok ? "saved" : "error");
+    } catch {
+      setSaveState("error");
+    }
+  }
 
   function apply(next: string) {
     setTheme(next);
@@ -57,23 +90,20 @@ export default function SettingsPage() {
           </div>
           <span className="tag tag-code">Verified</span>
         </div>
-        <div className="space">
-          <span>Default upload audience</span>
-          <span className="chip">B.Tech CS Sem 4 ▾</span>
-        </div>
+        <div className="caption muted">Upload audience is chosen on each upload.</div>
       </section>
       <section className="card settings-appearance" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="eyebrow">Appearance</div>
         <div className="row">
-          <button className={`btn ${theme === "light" ? "btn-secondary" : "btn-ghost"}`} onClick={() => apply("light")}>
-            Light {theme === "light" ? "✓" : ""}
-          </button>
-          <button className={`btn ${theme === "dark" ? "btn-primary" : "btn-secondary"}`} onClick={() => apply("dark")}>
-            Dark
-          </button>
-          <button className="btn btn-secondary" onClick={() => apply("system")}>
-            System
-          </button>
+          {(["light", "dark", "system"] as const).map((mode) => (
+            <button
+              key={mode}
+              className={`btn ${theme === mode ? "btn-primary" : "btn-secondary"}`}
+              onClick={() => apply(mode)}
+            >
+              {mode === "light" ? "Light" : mode === "dark" ? "Dark" : "System"} {theme === mode ? "✓" : ""}
+            </button>
+          ))}
         </div>
         <Link href="/themes" className="btn btn-secondary">
           Themes & chat wallpapers
@@ -82,33 +112,49 @@ export default function SettingsPage() {
           {(["auto", "on", "off"] as const).map((mode) => (
             <button
               key={mode}
-              className={`btn ${lite === mode ? "btn-secondary" : "btn-ghost"}`}
+              className={`btn ${lite === mode ? "btn-primary" : "btn-secondary"}`}
               onClick={() => {
                 setLite(mode);
                 localStorage.setItem("campusly-lite", mode);
                 void import("@/components/LiteBoot").then((m) => m.applyLite(mode));
               }}
             >
-              Lite {mode}
+              Lite {mode} {lite === mode ? "✓" : ""}
             </button>
           ))}
         </div>
       </section>
       <section className="card settings-privacy" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="eyebrow">Notifications & privacy</div>
-        <SettingsSwitch label="New PYQs & notes in followed subjects" />
-        <SettingsSwitch label="1-hour reminders for RSVP'd campus events" />
-        <SettingsSwitch label="Allow WhatsApp read-only share links on my uploads" />
+        <SettingsSwitch label="New PYQs & notes in followed subjects" checked={prefs.notifyNotes} onChange={(next) => setPref("notifyNotes", next)} />
+        <SettingsSwitch label="1-hour reminders for RSVP'd campus events" checked={prefs.eventReminders} onChange={(next) => setPref("eventReminders", next)} />
+        <SettingsSwitch label="Allow WhatsApp read-only share links on my uploads" checked={prefs.whatsappShares} onChange={(next) => setPref("whatsappShares", next)} />
         <label className="space">
           <span>Weekly digest email</span>
-          <input type="checkbox" defaultChecked data-testid="settings-checkbox" aria-label="Weekly digest email" />
+          <input
+            type="checkbox"
+            checked={prefs.weeklyDigest}
+            onChange={(event) => setPref("weeklyDigest", event.target.checked)}
+            data-testid="settings-checkbox"
+            aria-label="Weekly digest email"
+          />
         </label>
-        <button className="btn btn-primary" type="button">
-          Save preferences
-        </button>
-        <div className="space">
-          Who can invite me to circles <span className="chip">Verified VGU students ▾</span>
+        <div className="row">
+          <button className="btn btn-primary" type="button" disabled={saveState === "saving"} onClick={() => void savePreferences()}>
+            {saveState === "saving" ? "Saving…" : "Save preferences"}
+          </button>
+          {saveState === "saved" ? (
+            <span className="caption" role="status">
+              Saved
+            </span>
+          ) : null}
+          {saveState === "error" ? (
+            <span className="caption" role="alert" style={{ color: "var(--error)" }}>
+              Didn&apos;t save — give it another tap.
+            </span>
+          ) : null}
         </div>
+        <div className="caption muted">Who can invite me to circles: verified VGU students.</div>
       </section>
       <CalendarConnect />
       <section className="card" data-testid="grievance-settings">
@@ -132,9 +178,6 @@ export default function SettingsPage() {
             }
           >
             Sign out
-          </button>
-          <button className="btn btn-secondary" style={{ color: "var(--error)" }}>
-            Delete account
           </button>
         </div>
       </div>

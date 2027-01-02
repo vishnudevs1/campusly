@@ -16,16 +16,25 @@ type Item = {
 export function DeadlineBoard({ initial }: { initial: Item[] }) {
   const [items, setItems] = useState(initial);
   const [history, setHistory] = useState<Record<string, string>>({});
+  const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
+  const [error, setError] = useState("");
 
   async function act(payload: Record<string, unknown>) {
-    await fetch("/api/deadlines", {
+    const res = await fetch("/api/deadlines", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const res = await fetch("/api/deadlines");
-    const data = (await res.json()) as { items: Item[] };
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setError(data.error || "Could not update the deadline");
+      return false;
+    }
+    setError("");
+    const list = await fetch("/api/deadlines");
+    const data = (await list.json()) as { items: Item[] };
     setItems(data.items);
+    return true;
   }
 
   return (
@@ -46,15 +55,20 @@ export function DeadlineBoard({ initial }: { initial: Item[] }) {
         }}
       >
         <strong>Add a date</strong>
-        <input className="field" name="title" placeholder="DSA Mid-Sem" required />
-        <select className="field" name="kind" defaultValue="exam">
+        <input className="field" name="title" placeholder="DSA Mid-Sem" aria-label="Deadline title" required />
+        <select className="field" name="kind" defaultValue="exam" aria-label="Deadline type">
           <option value="exam">Exam</option>
           <option value="assignment">Assignment</option>
           <option value="timetable">Timetable</option>
           <option value="registration">Registration</option>
         </select>
-        <input className="field" name="subject" placeholder="Subject" />
-        <input className="field" name="dueAt" type="datetime-local" required />
+        <input className="field" name="subject" placeholder="Subject" aria-label="Subject" />
+        <input className="field" name="dueAt" type="datetime-local" aria-label="Due date and time" required />
+        {error ? (
+          <div className="alert" role="alert">
+            {error}
+          </div>
+        ) : null}
         <button className="btn btn-primary" type="submit">
           Save deadline
         </button>
@@ -74,8 +88,17 @@ export function DeadlineBoard({ initial }: { initial: Item[] }) {
               sourceKind="deadline"
               sourceId={item.id}
             />
-            <button className="btn btn-secondary" type="button" onClick={() => void act({ action: "confirm", id: item.id })}>
-              Confirm
+            <button
+              className="btn btn-secondary"
+              type="button"
+              disabled={Boolean(confirmed[item.id])}
+              onClick={() =>
+                void act({ action: "confirm", id: item.id }).then((ok) => {
+                  if (ok) setConfirmed((current) => ({ ...current, [item.id]: true }));
+                })
+              }
+            >
+              {confirmed[item.id] ? "Confirmed ✓" : "Confirm"}
             </button>
             <button
               className="btn btn-secondary"

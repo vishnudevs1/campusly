@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
-
-export function SettingsSwitch({ label, defaultOn = true }: { label: string; defaultOn?: boolean }) {
-  const [on, setOn] = useState(defaultOn);
+export function SettingsSwitch({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
   return (
     <div className="space">
       <span id={`switch-${label}`}>{label}</span>
@@ -11,11 +16,11 @@ export function SettingsSwitch({ label, defaultOn = true }: { label: string; def
         type="button"
         className="nr-switch"
         role="switch"
-        aria-checked={on}
+        aria-checked={checked}
         aria-labelledby={`switch-${label}`}
         aria-label={label}
         data-testid="settings-switch"
-        onClick={() => setOn((value) => !value)}
+        onClick={() => onChange(!checked)}
       >
         <span />
       </button>

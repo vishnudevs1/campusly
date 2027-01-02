@@ -1,13 +1,27 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AudiencePicker } from "@/components/AudiencePicker";
 import { BackLink } from "@/components/BackLink";
 
 export default function NewNotePage() {
   const router = useRouter();
   const [error, setError] = useState("");
+  const [fileLabel, setFileLabel] = useState("");
+  const [semester, setSemester] = useState("4");
+  const [section, setSection] = useState("B");
+
+  useEffect(() => {
+    void fetch("/api/profile")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: { branch?: string | null; semester?: number | null; section?: string | null } } | null) => {
+        if (!data?.user) return;
+        if (data.user.semester) setSemester(String(data.user.semester));
+        if (data.user.section) setSection(data.user.section);
+      })
+      .catch(() => undefined);
+  }, []);
 
   async function onSubmit(formData: FormData) {
     const file = formData.get("file");
@@ -64,27 +78,44 @@ export default function NewNotePage() {
           </div>
         </div>
         <form action={onSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div className="card" style={{ borderStyle: "dashed" }}>
-            <input type="file" name="file" accept=".pdf,image/*" />
-            <div className="caption muted">3.4 MB · 18 pages · Ready</div>
-          </div>
+          <label className="card" style={{ borderStyle: "dashed" }}>
+            <input
+              type="file"
+              name="file"
+              accept=".pdf,image/*"
+              aria-label="Note file"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                setFileLabel(file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB` : "");
+              }}
+            />
+            <div className="caption muted">{fileLabel || "PDF or images up to 8 MB"}</div>
+          </label>
           <label className="label">
             Title
-            <input className="field" name="title" defaultValue="Unit 3: Dynamic Programming & Trees Handwritten Notes" required />
+            <input className="field" name="title" required />
           </label>
           <div className="grid-2">
-            <select className="field" name="branch" defaultValue="CS">
-              <option>B.Tech CS</option>
+            <select className="field" name="branch" defaultValue="B.Tech CS" aria-label="Branch">
+              <option value="B.Tech CS">B.Tech CS</option>
             </select>
-            <select className="field" name="semester" defaultValue="4">
-              <option>Sem 4</option>
+            <select className="field" name="semester" value={semester} onChange={(event) => setSemester(event.target.value)} aria-label="Semester">
+              {Array.from({ length: 8 }, (_, index) => index + 1).map((value) => (
+                <option key={value} value={String(value)}>
+                  Sem {value}
+                </option>
+              ))}
             </select>
-            <select className="field" name="section" defaultValue="B">
-              <option>Sec B</option>
+            <select className="field" name="section" value={section} onChange={(event) => setSection(event.target.value)} aria-label="Section">
+              {["A", "B", "C", "D"].map((value) => (
+                <option key={value} value={value}>
+                  Sec {value}
+                </option>
+              ))}
             </select>
-            <input className="field" name="unit" defaultValue="Unit 3" />
+            <input className="field" name="unit" placeholder="Unit" aria-label="Unit" />
           </div>
-          <select className="field" name="kind" defaultValue="note">
+          <select className="field" name="kind" defaultValue="note" aria-label="Kind">
             <option value="note">Note</option>
             <option value="pyq">PYQ</option>
           </select>
@@ -98,9 +129,6 @@ export default function NewNotePage() {
           <div className="space">
             <span className="caption muted">Default audience is your circle. Public links are only for Everyone at VGU.</span>
             <div className="row">
-              <button className="btn btn-secondary" type="button">
-                Preview
-              </button>
               <button className="btn btn-primary" type="submit">
                 Publish note
               </button>

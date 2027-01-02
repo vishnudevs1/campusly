@@ -166,8 +166,8 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
           </Link>
         ))}
         <div style={{ marginTop: 24 }}>
-          <ReportButton targetKind="note" targetId={id} />
-          <ReportButton targetKind="user" targetId={note.author_id} />
+          <ReportButton targetKind="note" targetId={id} label="Report this upload" />
+          <ReportButton targetKind="user" targetId={note.author_id} label="Report the uploader" />
         </div>
       </aside>
     </div>

@@ -23,6 +23,7 @@ export default async function EditStartupPage({ params }: { params: Promise<{ id
   return (
     <StartupSubmitForm
       startupId={startup.id}
+      heading="Edit startup"
       defaultFounders={founders}
       defaultContact={startup.contact}
       initial={{

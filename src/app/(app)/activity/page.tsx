@@ -1,4 +1,4 @@
-import { ActivityList } from "./ActivityList";
+import { ActivityList, MarkAllReadButton } from "./ActivityList";
 import { sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -28,9 +28,7 @@ export default async function ActivityPage() {
           <div className="eyebrow">Activity · {unread} unread</div>
           <h1 className="h1">Notifications</h1>
         </div>
-        <span className="caption" style={{ color: "var(--color-accent)" }}>
-          Mark all as read
-        </span>
+        <MarkAllReadButton hasUnread={unread > 0} />
       </div>
       <ActivityList items={items} />
     </div>

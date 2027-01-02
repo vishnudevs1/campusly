@@ -45,14 +45,26 @@ export default function NewSnippetPage() {
       <BackLink href="/snippets" label="Back to Snippets" />
       <h1 className="h1">New snippet</h1>
       <form action={onSubmit} className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <input className="field" name="title" placeholder="Title" required />
-        <select className="field" name="language" defaultValue="TypeScript">
-          {["Solidity", "C++", "Python", "TypeScript", "SQL"].map((l) => (
-            <option key={l}>{l}</option>
-          ))}
-        </select>
-        <textarea className="field textarea" name="code" placeholder="Code" required />
-        <textarea className="field textarea" name="description" placeholder="What it does" />
+        <label className="label">
+          Title
+          <input className="field" style={{ marginTop: 6 }} name="title" placeholder="Title" required />
+        </label>
+        <label className="label">
+          Language
+          <select className="field" style={{ marginTop: 6 }} name="language" defaultValue="TypeScript">
+            {["Solidity", "C++", "Python", "TypeScript", "SQL"].map((l) => (
+              <option key={l}>{l}</option>
+            ))}
+          </select>
+        </label>
+        <label className="label">
+          Code
+          <textarea className="field textarea" style={{ marginTop: 6 }} name="code" placeholder="Paste the snippet" required />
+        </label>
+        <label className="label">
+          What it does
+          <textarea className="field textarea" style={{ marginTop: 6 }} name="description" placeholder="One line of context" />
+        </label>
         <AudiencePicker />
         {error ? <div className="alert">{error}</div> : null}
         <button className="btn btn-primary" type="submit">
