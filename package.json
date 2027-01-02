@@ -16,7 +16,8 @@
     "load-test:fest": "node scripts/fest-load.mjs",
     "verify": "node scripts/verify.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
-    "reset:demo": "node scripts/reset-demo-data.mjs"
+    "reset:demo": "node scripts/reset-demo-data.mjs",
+    "demo:whatsapp": "tsx scripts/whatsapp-demo.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
@@ -42,6 +43,7 @@
     "autocannon": "^9.0.0",
     "eslint": "^9",
     "eslint-config-next": "15.5.31",
+    "tsx": "^4.23.18",
     "typescript": "^5",
     "vitest": "^3.2.4"
   },

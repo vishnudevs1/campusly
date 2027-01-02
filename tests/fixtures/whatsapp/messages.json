@@ -1,0 +1,38 @@
+[
+  {
+    "id": "wa-msg-001",
+    "sender": "919812345678@s.whatsapp.net",
+    "group": { "id": "120363000000000001@g.us", "name": "VGU Events & Fests" },
+    "timestamp": "2027-01-02T09:15:00.000Z",
+    "text": "🎉 TEDxVGU 2027 is here!\n18 January 2027, 5:00 PM at Auditorium Block C\nTalks, performances and open mic. Register: https://tedxvgu.in/register\nOrganized by VGU Student Council"
+  },
+  {
+    "id": "wa-msg-002",
+    "sender": "919812345679@s.whatsapp.net",
+    "group": { "id": "120363000000000002@g.us", "name": "VGU Coding Club" },
+    "timestamp": "2027-01-02T09:20:00.000Z",
+    "text": "Hands-on Git & GitHub workshop this Saturday 11am in Lab 3, Block B.\nBring your laptops. Limited seats, register at https://forms.gle/campuslygit\nHosted by VGU Coding Club"
+  },
+  {
+    "id": "wa-msg-003",
+    "sender": "919812345680@s.whatsapp.net",
+    "group": { "id": "120363000000000001@g.us", "name": "VGU Events & Fests" },
+    "timestamp": "2027-01-02T09:25:00.000Z",
+    "text": "Reminder: TEDx VGU 2027 on 18 January 2027 at 5:00 PM, Auditorium Block C. Register now at https://tedxvgu.in/register"
+  },
+  {
+    "id": "wa-msg-004",
+    "sender": "919812345681@s.whatsapp.net",
+    "group": { "id": "120363000000000002@g.us", "name": "VGU Coding Club" },
+    "timestamp": "2027-01-02T09:30:00.000Z",
+    "text": "Anyone has the OS unit 2 notes PDF? Please share 🙏"
+  },
+  {
+    "id": "wa-msg-005",
+    "sender": "919812345682@s.whatsapp.net",
+    "group": { "id": "120363000000000003@g.us", "name": "VGU CSE Batch 2027" },
+    "timestamp": "2027-01-02T09:40:00.000Z",
+    "text": "Anyone going to the workshop next week? Let me know the venue.",
+    "image": "poster-codered.png"
+  }
+]
