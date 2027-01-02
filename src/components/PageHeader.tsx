@@ -9,6 +9,7 @@ export function PageHeader({
   actionHref,
   actionLabel,
   actionIcon = "plus",
+  trailing,
   tabs,
 }: {
   icon: IconName;
@@ -18,10 +19,11 @@ export function PageHeader({
   actionHref?: string;
   actionLabel?: string;
   actionIcon?: "plus" | "edit";
+  trailing?: React.ReactNode;
   tabs?: React.ReactNode;
 }) {
   return (
-    <header className="section-header" data-testid="page-header">
+    <div className="section-header" data-testid="page-header">
       <div className="section-header-main">
         <div className="section-header-left">
           <GlassTile name={icon} tone={tone} size={32} />
@@ -30,7 +32,9 @@ export function PageHeader({
             <h1 className="h1 section-header-title">{title}</h1>
           </div>
         </div>
-        {actionHref && actionLabel ? (
+        {trailing ? (
+          <div className="section-header-trailing">{trailing}</div>
+        ) : actionHref && actionLabel ? (
           <Link href={actionHref} className="btn btn-secondary page-action" aria-label={actionLabel}>
             <span className="page-action-label">{actionLabel}</span>
             <span className="page-action-icon" aria-hidden>
@@ -40,6 +44,6 @@ export function PageHeader({
         ) : null}
       </div>
       {tabs ? <div className="tabs section-header-tabs">{tabs}</div> : null}
-    </header>
+    </div>
   );
 }
