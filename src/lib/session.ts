@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { getIdentity } from "../../cursor/identity";
-import { sql } from "./db";
+import { sql, sqlAs } from "./db";
 import { SESSION_TTL_SEC, sessionExpiry, shouldSlideSession } from "./session-policy";
 
 export type CampusUser = {
@@ -104,7 +104,10 @@ export async function slideSession(token: string): Promise<boolean> {
 type SessionLookup = CampusUser & { moderator_whitelisted: boolean; faculty_allowed: boolean };
 
 async function userFromToken(token: string): Promise<{ user: CampusUser; flags: RoleListFlags } | null> {
-  const rows = await sql<SessionLookup>(
+  // Runs before the actor is known, so it reads under the anonymous role the
+  // way the session lookup itself does; the allowlist policies allow that.
+  const rows = await sqlAs<SessionLookup>(
+    null,
     `select u.*,
             exists (
               select 1 from moderator_whitelist w where lower(w.email) = lower(u.email)

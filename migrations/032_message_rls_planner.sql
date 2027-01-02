@@ -4,7 +4,9 @@
 -- evaluate a single message row (3.5 ms per query at 1k conversations, growing
 -- with the number of conversations). Resolving the moderator for the room from
 -- its primary key keeps that lookup O(1), and checking the visibility flags
--- first short-circuits the policy for ordinary visible messages.
+-- first short-circuits the select policy for ordinary visible messages. The
+-- write policy keeps its original authorization predicate (the visibility
+-- shortcut would let any actor delete or edit a visible message).
 
 create or replace function app_moderates_conversation(room text) returns boolean
 language sql
@@ -28,8 +30,7 @@ create policy messages_select on messages for select using (
 
 drop policy if exists messages_write on messages;
 create policy messages_write on messages for all using (
-  (deleted_at is null and hidden = false)
-  or app_is_admin()
+  app_is_admin()
   or author_id = app_uid()
   or app_moderates_conversation(messages.conversation_id)
   or app_uid() is null
