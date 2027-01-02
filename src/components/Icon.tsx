@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  ArrowUp,
   Bell,
   Bookmark,
   Calendar,
@@ -8,7 +9,9 @@ import {
   ClipboardList,
   Code,
   Copy,
+  Film,
   Heart,
+  Image as ImageIcon,
   House,
   Library,
   Megaphone,
@@ -18,12 +21,14 @@ import {
   Newspaper,
   NotebookPen,
   PackageSearch,
+  Paperclip,
   Pencil,
   Plus,
   Rocket,
   Search,
   Settings,
   Share2,
+  Smile,
   Flag,
   Pin,
   Reply,
@@ -71,6 +76,11 @@ export type IconName =
   | "pin"
   | "flag"
   | "reply"
+  | "attach"
+  | "send"
+  | "gif"
+  | "meme"
+  | "sticker"
   | "startups";
 
 export type IconTone = "notes" | "code" | "news" | "events" | "chat" | "startups" | "plain";
@@ -120,6 +130,11 @@ const LINE: Record<IconName, LucideIcon> = {
   pin: Pin,
   flag: Flag,
   reply: Reply,
+  attach: Paperclip,
+  send: ArrowUp,
+  gif: Film,
+  meme: ImageIcon,
+  sticker: Smile,
   startups: Rocket,
 };
 
