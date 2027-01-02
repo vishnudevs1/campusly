@@ -67,6 +67,7 @@ const CREATE_TILES: Array<{
   icon: IconName;
   tone: IconTone;
 }> = [
+  { href: "/drop", label: "Drop anything", hint: "Paste a message, link or PDF", icon: "notes", tone: "plain" },
   { href: "/notes/new", label: "Upload Note", hint: "Notes, PYQs, PDFs", icon: "notes", tone: "notes" },
   { href: "/snippets/new", label: "New Snippet", hint: "Code worth reusing", icon: "code", tone: "code" },
   { href: "/news/new", label: "Share News", hint: "Campus updates", icon: "news", tone: "news" },

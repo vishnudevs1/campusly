@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 const LIMITS: Record<string, number> = {
   "/api/chat": 32_000,
   "/api/notes": 9_000_000,
+  "/api/drop": 12_000_000,
   "/api/uploads": 9_000_000,
   "/api/lost-found": 9_000_000,
   "/api/startups": 3_000_000,
