@@ -1,0 +1,10 @@
+Quick helper for binary search in Python
+```py
+def bsearch(arr, target):
+    lo, hi = 0, len(arr) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if arr[mid] == target:
+            return mid
+    return -1
+```

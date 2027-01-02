@@ -25,6 +25,7 @@ January is a friends-only pilot (`APP_STAGE=pilot`, the preview default). Sign-i
 - `GOOGLE_SAFE_BROWSING_API_KEY` — Safe Browsing Lookup API v4. Without it, the local blocklist is used.
 - Google OAuth client values for Calendar sync, which stays off until `GOOGLE_CALENDAR_SYNC=1`.
 - `NOTICE_LLM_URL` / `NOTICE_LLM_API_KEY` — optional notice extraction.
+- `GEMINI_API_KEY` / `GEMINI_MODEL` — Drop bot classification ("Drop a post") via Gemini. Without the key, deterministic rules still handle obvious drops.
 - `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` — optional Web Push.
 
 ## Database
@@ -50,6 +51,7 @@ Features degrade gracefully when their key is missing, but they stay off until c
 - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` — Web Push notifications.
 - `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` + `GOOGLE_CALENDAR_SYNC=1` — Google Calendar sync.
 - `NOTICE_LLM_URL`, `NOTICE_LLM_API_KEY`, `NOTICE_LLM_MODEL` — notice extraction.
+- `GEMINI_API_KEY`, `GEMINI_MODEL` — Drop bot ("Drop a post") classifies pasted text, links, and PDFs with Google Gemini. Set `GEMINI_API_KEY` on Railway to turn on the model for fuzzy drops; without it, the rules path still posts obvious ones (forms links, code, events, notices).
 - `OBJECT_STORE_BUCKET`, `OBJECT_STORE_REGION`, `OBJECT_STORE_ENDPOINT`, `OBJECT_STORE_ACCESS_KEY`, `OBJECT_STORE_SECRET_KEY` — S3-compatible uploads; without it uploads live on the attached volume at `/app/.uploads`.
 
 Sign-in currently uses the demo OTP (`482917`); real email delivery is not wired yet.

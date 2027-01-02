@@ -71,7 +71,7 @@ export function AppShell({
     <div className="shell">
       <aside className="sidebar">
         <BrandLockup />
-        <button className="btn btn-primary btn-block" onClick={() => setHub(true)}>
+        <button className="btn btn-primary btn-block" onClick={() => router.push("/drop")}>
           + Drop a post
         </button>
         <nav className="nav">
@@ -212,6 +212,10 @@ export function AppShell({
               </button>
             </div>
             <div className="grid-2">
+              <button className="card hub-tile" onClick={() => { setHub(false); router.push("/drop"); }}>
+                <GlassTile name="notes" tone="plain" />
+                Drop a post
+              </button>
               <button className="card hub-tile" onClick={() => { setHub(false); router.push("/notes/new"); }}>
                 <GlassTile name="notes" tone="notes" />
                 Upload Note
