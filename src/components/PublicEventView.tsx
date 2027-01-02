@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CalendarDays, MapPin, User } from "lucide-react";
+import { EventArt, eventTone } from "@/components/events/EventArt";
 import { formatEventSpan } from "@/lib/format";
 
 type PublicEvent = {
@@ -9,6 +11,7 @@ type PublicEvent = {
   ends_at: string | null;
   place: string;
   campus: string;
+  category: string;
   host: string | null;
   source_url: string | null;
   multi_day: boolean;
@@ -21,45 +24,71 @@ type PublicEvent = {
 
 export function PublicEventView({ event }: { event: PublicEvent }) {
   return (
-    <article className="share" data-testid="public-event">
-      <div className="hero-event">
-        <div className="caption">{formatEventSpan(event.starts_at, event.ends_at)}</div>
-        <h1 className="h1">{event.title}</h1>
-        <p>
-          {event.place} · {event.campus}
-        </p>
-      </div>
-      <p>{event.description}</p>
-      <p className="muted">Hosted by {event.host || "VGU"}</p>
-      {event.source_url ? (
-        <a href={event.source_url} target="_blank" rel="noreferrer" data-testid="event-source">
-          Source ↗
-        </a>
-      ) : null}
+    <article className="share ev-public" data-testid="public-event" data-tone={eventTone(event.category)}>
+      <header className="ev-hero">
+        <EventArt title={event.title} category={event.category} startsAt={event.starts_at} size="hero" />
+        <div className="ev-hero-copy">
+          <div className="ev-hero-kicker">
+            <span className="ev-pill">{event.category}</span>
+            {event.multi_day ? <span className="ev-pill subtle">Multi-day</span> : null}
+            <span className="ev-pill subtle">{event.campus}</span>
+          </div>
+          <h1 className="ev-hero-title">{event.title}</h1>
+          <div className="ev-hero-meta">
+            <span className="ev-meta-item">
+              <CalendarDays size={16} aria-hidden />
+              {formatEventSpan(event.starts_at, event.ends_at)}
+            </span>
+            <span className="ev-meta-item">
+              <MapPin size={16} aria-hidden />
+              {event.place}
+            </span>
+            <span className="ev-meta-item">
+              <User size={16} aria-hidden />
+              {event.host || "VGU"}
+            </span>
+          </div>
+          {event.source_url ? (
+            <a href={event.source_url} target="_blank" rel="noreferrer" data-testid="event-source" className="ev-source">
+              Official source ↗
+            </a>
+          ) : null}
+          <Link href="/sign-in" className="btn btn-primary" style={{ marginTop: 4 }}>
+            Sign in to RSVP
+          </Link>
+        </div>
+      </header>
+      <p className="ev-about">{event.description}</p>
       {event.days.length > 0 ? (
-        <section data-testid="day-schedule">
+        <section data-testid="day-schedule" className="ev-section">
           <div className="eyebrow">Day-by-day schedule</div>
-          <div className="day-schedule">
+          <div className="ev-schedule">
             {event.days.map((day) => (
-              <article key={day.id} className="card">
-                <strong>{day.label}</strong>
-                <p className="caption muted">{day.summary}</p>
-                {event.slots
-                  .filter((slot) => slot.day_id === day.id)
-                  .map((slot) => (
-                    <div key={slot.id} className="day-slots">
-                      <div className="caption">{slot.time_label}</div>
-                      <div>{slot.title}</div>
-                      <div className="caption muted">{slot.venue}</div>
-                    </div>
-                  ))}
+              <article key={day.id} className="ev-day">
+                <div className="ev-day-head">
+                  <strong>{day.label}</strong>
+                  <p className="caption muted">{day.summary}</p>
+                </div>
+                <div className="ev-slots">
+                  {event.slots
+                    .filter((slot) => slot.day_id === day.id)
+                    .map((slot) => (
+                      <div key={slot.id} className="ev-slot">
+                        <div className="ev-slot-time">{slot.time_label}</div>
+                        <div className="ev-slot-body">
+                          <strong>{slot.title}</strong>
+                          <div className="caption muted">{slot.venue}</div>
+                        </div>
+                      </div>
+                    ))}
+                </div>
               </article>
             ))}
           </div>
         </section>
       ) : null}
       {event.programme.length > 0 ? (
-        <section data-testid="unifest-programme">
+        <section data-testid="unifest-programme" className="ev-section">
           <div className="eyebrow">28 events in the brochure</div>
           <ol className="programme-list">
             {event.programme.map((item) => (
@@ -69,18 +98,20 @@ export function PublicEventView({ event }: { event: PublicEvent }) {
         </section>
       ) : null}
       {event.venues.length > 0 ? (
-        <section data-testid="event-venues">
+        <section data-testid="event-venues" className="ev-section">
           <div className="eyebrow">Venues</div>
-          {event.venues.map((venue) => (
-            <article key={venue.id} className="card" style={{ marginTop: 8 }}>
-              <strong>{venue.name}</strong>
-              <p className="caption muted">{venue.detail}</p>
-            </article>
-          ))}
+          <div className="ev-venues">
+            {event.venues.map((venue) => (
+              <article key={venue.id} className="ev-venue">
+                <strong>{venue.name}</strong>
+                <p className="caption muted">{venue.detail}</p>
+              </article>
+            ))}
+          </div>
         </section>
       ) : null}
       {event.multi_day ? (
-        <section data-testid="photo-wall">
+        <section data-testid="photo-wall" className="ev-section">
           <div className="eyebrow">Photo wall</div>
           <div className="photo-wall">
             {event.photos.map((photo) => {
@@ -97,9 +128,6 @@ export function PublicEventView({ event }: { event: PublicEvent }) {
           </div>
         </section>
       ) : null}
-      <Link href="/sign-in" className="btn btn-primary">
-        Sign in to RSVP
-      </Link>
     </article>
   );
 }
