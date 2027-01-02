@@ -13,8 +13,8 @@ function errorResponse(error: unknown) {
 export async function POST(request: Request) {
   const user = await requireApiUser();
   if (!isUser(user)) return user;
-  if (!(await rateLimit(`drop:${user.id}`, 30, 60))) return tooMany();
-  if (!(await rateLimit(`drop-ip:${clientIp(request)}`, 60, 60))) return tooMany();
+  if (!(await rateLimit(`drop:${user.id}`, 60, 60))) return tooMany();
+  if (!(await rateLimit(`drop-ip:${clientIp(request)}`, 120, 60))) return tooMany();
 
   const contentType = request.headers.get("content-type") || "";
   try {

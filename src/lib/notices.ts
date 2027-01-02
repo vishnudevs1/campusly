@@ -81,7 +81,7 @@ export async function createNoticeDraft(input: {
        limit 1`,
       [canonical, hash],
     );
-    if (pending[0]) return { id: pending[0].id, duplicate: true as const, duplicateOf: canonical };
+    if (pending[0]) return { id: pending[0].id, duplicate: true as const, duplicateOf: canonical, created: false as const };
     const duplicateId = `ntc-${crypto.randomUUID()}`;
     await sqlAs(
       { id: "system", role: "admin" },
@@ -110,7 +110,7 @@ export async function createNoticeDraft(input: {
         canonical,
       ],
     );
-    return { id: duplicateId, duplicate: true as const, duplicateOf: canonical };
+    return { id: duplicateId, duplicate: true as const, duplicateOf: canonical, created: true as const };
   }
   const id = `ntc-${crypto.randomUUID()}`;
   const origin =
@@ -145,7 +145,7 @@ export async function createNoticeDraft(input: {
       sim,
     ],
   );
-  return { id, duplicate: false as const, extracted };
+  return { id, duplicate: false as const, extracted, created: true as const };
 }
 
 export async function publishNotice(

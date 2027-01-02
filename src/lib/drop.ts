@@ -504,32 +504,40 @@ export async function confirmDrop(user: CampusUser, input: DropConfirmInput): Pr
         sourceUrl: sourceUrl || str(fields.url) || undefined,
         text: body,
       });
+      const created = (draft as { created?: boolean }).created !== false;
+      if (!created) {
+        const duplicateOf = (draft as { duplicateOf?: string }).duplicateOf ?? draft.id;
+        throw new DropError("Already in notices", 409, {
+          kind: "notices",
+          id: duplicateOf,
+          title,
+          href: "/notices",
+        });
+      }
       const categoryRaw = str(fields.category).toLowerCase();
       const summary = str(fields.summary);
       const deadline = fields.deadline === undefined ? undefined : normalizeDateTimeInput(fields.deadline);
-      if (!draft.duplicate) {
-        await sqlAs(
-          SYSTEM,
-          `update notices set
-             title = $2,
-             summary = case when $3 <> '' then $3 else summary end,
-             category = case when $4 <> '' then $4 else category end,
-             deadline = case when $5::timestamptz is not null then $5::timestamptz else deadline end,
-             department = case when $6 <> '' then $6 else department end,
-             audience = case when $7 <> '' then $7 else audience end
-           where id = $1 and author_id = $8 and status = 'draft'`,
-          [
-            draft.id,
-            title,
-            summary,
-            (NOTICE_CATEGORY_VALUES as readonly string[]).includes(categoryRaw) ? categoryRaw : "",
-            deadline ?? null,
-            str(fields.department),
-            str(fields.audience),
-            user.id,
-          ],
-        );
-      }
+      await sqlAs(
+        SYSTEM,
+        `update notices set
+           title = $2,
+           summary = case when $3 <> '' then $3 else summary end,
+           category = case when $4 <> '' then $4 else category end,
+           deadline = case when $5::timestamptz is not null then $5::timestamptz else deadline end,
+           department = case when $6 <> '' then $6 else department end,
+           audience = case when $7 <> '' then $7 else audience end
+         where id = $1 and author_id = $8 and status = 'draft'`,
+        [
+          draft.id,
+          title,
+          summary,
+          (NOTICE_CATEGORY_VALUES as readonly string[]).includes(categoryRaw) ? categoryRaw : "",
+          deadline ?? null,
+          str(fields.department),
+          str(fields.audience),
+          user.id,
+        ],
+      );
       return { id: draft.id, href: "/notices", destination: kind, queued: true };
     }
     case "events": {
