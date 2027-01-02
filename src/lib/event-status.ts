@@ -12,8 +12,6 @@ export function eventPhase(startsAt: string, endsAt: string | null, now = Date.n
     const end = new Date(endsAt).getTime();
     if (now > end) return "ended";
     if (now >= start) return "live";
-  } else if (nowDay > startDay) {
-    return "ended";
   } else if (now >= start) {
     return "live";
   }
