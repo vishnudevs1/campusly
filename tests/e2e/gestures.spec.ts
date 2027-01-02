@@ -23,7 +23,7 @@ test("drafts, receipts, swipe reply, and long-press menu", async ({ page }) => {
   await page.getByPlaceholder(/Message lounge/i).fill(stamp);
   await page.reload();
   await expect(page.getByPlaceholder(/Message lounge/i)).toHaveValue(stamp);
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByRole("button", { name: "Send message" }).click();
   const bubble = page.getByTestId("chat-message").filter({ hasText: stamp }).first();
   await expect(bubble).toBeVisible();
   await expect(bubble.getByTestId("message-receipt")).toBeVisible();
@@ -41,7 +41,7 @@ test("drafts, receipts, swipe reply, and long-press menu", async ({ page }) => {
     await expect(page.getByTestId("reply-quote")).toBeVisible();
   }).toPass();
   await page.getByPlaceholder(/Message lounge/i).fill(`reply ${stamp}`);
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText(`reply ${stamp}`).first()).toBeVisible();
 
   await expect(async () => {

@@ -65,6 +65,7 @@ export function ChatPanel({
   const [body, setBody] = useState("");
   const [typing, setTyping] = useState<string[]>([]);
   const [picker, setPicker] = useState<"gif" | "sticker" | "meme" | null>(null);
+  const [attachOpen, setAttachOpen] = useState(false);
   const [klipyOn, setKlipyOn] = useState(false);
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<KlipyItem[]>([]);
@@ -203,6 +204,7 @@ export function ChatPanel({
     setMessages((prev) => [...prev.filter((message) => message.id !== payload.retryId), optimistic]);
     setBody("");
     setPicker(null);
+    setAttachOpen(false);
     setReplyTo(null);
     setPostError("");
     clearDraft("chat", conversationId);
@@ -281,6 +283,30 @@ export function ChatPanel({
   const typingLabel = useMemo(() => typing.join(", "), [typing]);
   const announceLocked = roomKind === "announce" && !canManage && !openThread;
 
+  const visibleMessages = useMemo(() => {
+    const scoped = messages.filter((message) => (roomKind === "announce" ? !message.parent_id : true));
+    return openThread && roomKind === "announce"
+      ? scoped.filter((message) => message.id === openThread || message.parent_id === openThread)
+      : scoped;
+  }, [messages, roomKind, openThread]);
+
+  const canSend = body.trim().length > 0;
+
+  function toggleTool(tool: "gif" | "meme" | "sticker") {
+    setPicker((prev) => (prev === tool ? null : tool));
+    setAttachOpen(false);
+  }
+
+  function sendText() {
+    if (!canSend) return;
+    void send({
+      body,
+      kind: "text",
+      parentId: openThread && roomKind === "announce" ? openThread : undefined,
+      replyToId: replyTo?.id,
+    });
+  }
+
   return (
     <section className="lounge-main">
       <header className="lounge-head">
@@ -322,233 +348,273 @@ export function ChatPanel({
             <p>Drop the first note, snippet link, or sticker.</p>
           </div>
         ) : null}
-        {messages
-          .filter((message) => (roomKind === "announce" ? !message.parent_id : true))
-          .filter((message) => (openThread && roomKind === "announce" ? message.id === openThread || message.parent_id === openThread : true))
-          .map((message) => (
-          <article
-            key={message.id}
-            id={`msg-${message.id}`}
-            data-testid="chat-message"
-            onPointerDown={(event) => {
-              try {
-                event.currentTarget.setPointerCapture(event.pointerId);
-              } catch {
-                /* synthetic events in tests may not carry a capturable pointer */
-              }
-              swipeStart.current = { x: event.clientX, y: event.clientY, id: message.id };
-              pressTimer.current = window.setTimeout(() => setMenuFor(message), 480);
-            }}
-            onPointerUp={(event) => {
-              if (pressTimer.current) window.clearTimeout(pressTimer.current);
-              const start = swipeStart.current;
-              swipeStart.current = null;
-              if (!start || start.id !== message.id) return;
-              const dx = event.clientX - start.x;
-              const dy = event.clientY - start.y;
-              if (dx > 56 && Math.abs(dy) < 40) setReplyTo(message);
-            }}
-            onPointerMove={(event) => {
-              const start = swipeStart.current;
-              if (!start) return;
-              if (Math.abs(event.clientX - start.x) > 8 || Math.abs(event.clientY - start.y) > 8) {
-                if (pressTimer.current) window.clearTimeout(pressTimer.current);
-              }
-            }}
-            onPointerLeave={() => {
-              if (pressTimer.current) window.clearTimeout(pressTimer.current);
-            }}
-            onPointerCancel={() => {
-              swipeStart.current = null;
-              if (pressTimer.current) window.clearTimeout(pressTimer.current);
-            }}
-          >
-            {message.quote ? (
-              <button
-                className="quote-chip chat-tap"
-                type="button"
-                onClick={() => document.getElementById(`msg-${message.quote?.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+        <div className="chat-stream">
+          {visibleMessages.map((message, index) => {
+            const prev = visibleMessages[index - 1];
+            const grouped = Boolean(
+              prev &&
+                prev.author_id === message.author_id &&
+                new Date(message.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60 * 1000,
+            );
+            const mine = Boolean(currentUserId && message.author_id === currentUserId) || message.author_id === "me";
+            const time = new Date(message.created_at).toLocaleTimeString("en-IN", {
+              hour: "numeric",
+              minute: "2-digit",
+            });
+            return (
+              <article
+                key={message.id}
+                id={`msg-${message.id}`}
+                data-testid="chat-message"
+                className={`chat-msg ${mine ? "chat-msg-own" : ""} ${grouped ? "chat-msg-grouped" : "chat-msg-new"}`}
+                onPointerDown={(event) => {
+                  try {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                  } catch {
+                    /* synthetic events in tests may not carry a capturable pointer */
+                  }
+                  swipeStart.current = { x: event.clientX, y: event.clientY, id: message.id };
+                  pressTimer.current = window.setTimeout(() => setMenuFor(message), 480);
+                }}
+                onPointerUp={(event) => {
+                  if (pressTimer.current) window.clearTimeout(pressTimer.current);
+                  const start = swipeStart.current;
+                  swipeStart.current = null;
+                  if (!start || start.id !== message.id) return;
+                  const dx = event.clientX - start.x;
+                  const dy = event.clientY - start.y;
+                  if (dx > 56 && Math.abs(dy) < 40) setReplyTo(message);
+                }}
+                onPointerMove={(event) => {
+                  const start = swipeStart.current;
+                  if (!start) return;
+                  if (Math.abs(event.clientX - start.x) > 8 || Math.abs(event.clientY - start.y) > 8) {
+                    if (pressTimer.current) window.clearTimeout(pressTimer.current);
+                  }
+                }}
+                onPointerLeave={() => {
+                  if (pressTimer.current) window.clearTimeout(pressTimer.current);
+                }}
+                onPointerCancel={() => {
+                  swipeStart.current = null;
+                  if (pressTimer.current) window.clearTimeout(pressTimer.current);
+                }}
               >
-                <Icon name="reply" size={16} />
-                <span>
-                  {message.quote.author_name}: {message.quote.body}
-                </span>
-              </button>
-            ) : null}
-            <div className="row">
-              <span className="avatar avatar-sm">{message.author_initials}</span>
-              <strong>{message.author_name}</strong>
-              <span className="caption muted">
-                {new Date(message.created_at).toLocaleTimeString("en-IN", {
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </span>
-              {message.receipt ? (
-                <button
-                  className={`receipt receipt-${message.receipt}`}
-                  type="button"
-                  data-testid="message-receipt"
-                  aria-label={MessageReceipt.label(message.receipt)}
-                  onClick={() => {
-                    if (message.receipt === "failed" && message.failedPayload) {
-                      void send({ ...message.failedPayload, retryId: message.id });
-                    }
-                  }}
-                >
-                  {MessageReceipt.ticks(message.receipt)} {MessageReceipt.label(message.receipt)}
-                </button>
-              ) : null}
-            </div>
-            {message.link_state === "checking" ? (
-              <div className="preview preview-checking" style={{ marginTop: 8 }}>
-                <div className="caption">CHECKING LINK</div>
-                <strong>Safe Browsing is checking this link.</strong>
-              </div>
-            ) : message.link_state === "blocked" ? (
-              <div className="blocked-card" style={{ marginTop: 8 }}>
-                <div className="caption">BLOCKED · SAFE BROWSING</div>
-                <strong>This link looks unsafe and was blocked.</strong>
-              </div>
-            ) : (
-              <>
-                {message.body ? <div className="bubble" style={{ marginTop: 8 }}>{message.body}</div> : null}
-                {message.media_url ? (
-                  <div style={{ marginTop: 8 }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={message.media_url} alt="" style={{ maxHeight: 220, borderRadius: 12 }} />
-                    {message.upload_id ? (
+                {!grouped && !mine ? (
+                  <div className="chat-msg-head">
+                    <span className="avatar avatar-sm">{message.author_initials}</span>
+                    <strong className="chat-msg-author">{message.author_name}</strong>
+                  </div>
+                ) : null}
+                <div className="chat-msg-col">
+                  <div className="chat-bubble">
+                    {message.quote ? (
                       <button
-                        className="btn btn-ghost"
+                        className="quote-chip chat-tap"
+                        type="button"
                         onClick={() =>
-                          void fetch("/api/reports", {
-                            method: "POST",
-                            headers: { "content-type": "application/json" },
-                            body: JSON.stringify({
-                              targetKind: "upload",
-                              targetId: message.upload_id,
-                              reason: "inappropriate",
-                            }),
-                          })
+                          document.getElementById(`msg-${message.quote?.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
                         }
                       >
-                        Report
+                        <Icon name="reply" size={16} />
+                        <span>
+                          {message.quote.author_name}: {message.quote.body}
+                        </span>
                       </button>
                     ) : null}
-                  </div>
-                ) : null}
-                {message.link_state === "safe" && message.link_url ? (
-                  <a className="preview preview-safe" href={message.link_url} target="_blank" rel="noreferrer">
-                    <div className="safe-kicker">SAFE LINK · {new URL(message.link_url).hostname}</div>
-                    <strong>{message.link_title || message.link_url}</strong>
-                    <div className="caption muted">{message.link_description}</div>
-                    <div className="caption" style={{ color: "var(--color-accent)", marginTop: 6 }}>
-                      Open ↗
-                    </div>
-                    {message.link_original && message.link_original !== message.link_url ? (
-                      <div className="caption muted" style={{ marginTop: 6 }}>
-                        Short link {message.link_original} opens {message.link_url}
+                    {message.link_state === "checking" ? (
+                      <div className="preview preview-checking">
+                        <div className="caption">CHECKING LINK</div>
+                        <strong>Safe Browsing is checking this link.</strong>
                       </div>
-                    ) : null}
-                  </a>
-                ) : null}
-                {message.link_state === "suspicious" && message.link_url ? (
-                  <div className="warn" style={{ marginTop: 8 }}>
-                    <div className="caption">SUSPICIOUS · UNVERIFIED SHORTLINK</div>
-                    <div>{message.link_url} — domain not verified for campus. Open with caution.</div>
-                    <button className="btn btn-secondary" onClick={() => setConfirmUrl(message.link_url)}>
-                      Inspect
-                    </button>
+                    ) : message.link_state === "blocked" ? (
+                      <div className="blocked-card">
+                        <div className="caption">BLOCKED · SAFE BROWSING</div>
+                        <strong>This link looks unsafe and was blocked.</strong>
+                      </div>
+                    ) : (
+                      <>
+                        {message.body ? <div className="chat-text">{message.body}</div> : null}
+                        {message.media_url ? (
+                          <div className="chat-media">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={message.media_url} alt="" className="chat-media-img" />
+                            {message.upload_id ? (
+                              <button
+                                className="chat-action-btn"
+                                onClick={() =>
+                                  void fetch("/api/reports", {
+                                    method: "POST",
+                                    headers: { "content-type": "application/json" },
+                                    body: JSON.stringify({
+                                      targetKind: "upload",
+                                      targetId: message.upload_id,
+                                      reason: "inappropriate",
+                                    }),
+                                  })
+                                }
+                              >
+                                Report
+                              </button>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {message.link_state === "safe" && message.link_url ? (
+                          <a className="preview preview-safe" href={message.link_url} target="_blank" rel="noreferrer">
+                            <div className="safe-kicker">SAFE LINK · {new URL(message.link_url).hostname}</div>
+                            <strong>{message.link_title || message.link_url}</strong>
+                            <div className="caption muted">{message.link_description}</div>
+                            <div className="caption" style={{ color: "var(--color-accent)", marginTop: 6 }}>
+                              Open ↗
+                            </div>
+                            {message.link_original && message.link_original !== message.link_url ? (
+                              <div className="caption muted" style={{ marginTop: 6 }}>
+                                Short link {message.link_original} opens {message.link_url}
+                              </div>
+                            ) : null}
+                          </a>
+                        ) : null}
+                        {message.link_state === "suspicious" && message.link_url ? (
+                          <div className="warn">
+                            <div className="caption">SUSPICIOUS · UNVERIFIED SHORTLINK</div>
+                            <div>{message.link_url} — domain not verified for campus. Open with caution.</div>
+                            <button className="btn btn-secondary" onClick={() => setConfirmUrl(message.link_url)}>
+                              Inspect
+                            </button>
+                          </div>
+                        ) : null}
+                      </>
+                    )}
+                    <div className="chat-msg-meta">
+                      {message.edited_at ? (
+                        <span className="chat-msg-edited">edited {new Date(message.edited_at).toLocaleString()}</span>
+                      ) : null}
+                      <time className="chat-msg-time" dateTime={message.created_at}>
+                        {time}
+                      </time>
+                      {message.receipt ? (
+                        <button
+                          className={`receipt receipt-${message.receipt}`}
+                          type="button"
+                          data-testid="message-receipt"
+                          aria-label={MessageReceipt.label(message.receipt)}
+                          onClick={() => {
+                            if (message.receipt === "failed" && message.failedPayload) {
+                              void send({ ...message.failedPayload, retryId: message.id });
+                            }
+                          }}
+                        >
+                          {MessageReceipt.ticks(message.receipt)} {MessageReceipt.label(message.receipt)}
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
-                ) : null}
-              </>
-            )}
-            {message.edited_at ? <div className="caption muted">edited {new Date(message.edited_at).toLocaleString()}</div> : null}
-            {currentUserId && message.author_id === currentUserId ? (
-              <div className="row" style={{ marginTop: 8 }}>
-                <button
-                  className="btn btn-ghost"
-                  type="button"
-                  onClick={() => {
-                    const next = window.prompt("Edit comment", message.body);
-                    if (next == null) return;
-                    void fetch(`/api/content/comment/${message.id}`, {
-                      method: "PATCH",
-                      headers: { "content-type": "application/json" },
-                      body: JSON.stringify({ body: next }),
-                    }).then(() => load());
-                  }}
-                >
-                  Edit
-                </button>
-                <button
-                  className="btn btn-ghost"
-                  type="button"
-                  onClick={() =>
-                    void fetch(`/api/content/comment/${message.id}`, {
-                      method: "DELETE",
-                      headers: { "content-type": "application/json" },
-                      body: JSON.stringify({ reason: "owner delete" }),
-                    }).then(() => load())
-                  }
-                >
-                  Delete
-                </button>
-              </div>
-            ) : null}
-            {roomKind === "announce" && !message.parent_id ? (
-              <button className="btn btn-ghost chat-tap" type="button" onClick={() => setOpenThread(openThread === message.id ? null : message.id)}>
-                {openThread === message.id ? "Hide replies" : "Replies"}
-              </button>
-            ) : null}
-            {canManage ? (
-              <button
-                className="btn btn-ghost chat-tap"
-                type="button"
-                onClick={() =>
-                  void fetch(`/api/chat/${conversationId}/pin`, {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({ messageId: message.id, pinned: !message.pinned_at }),
-                  }).then(() => load())
-                }
-              >
-                {message.pinned_at ? "Unpin" : "Pin"}
-              </button>
-            ) : null}
-            <div className="reactions" style={{ marginTop: 8 }}>
-              {message.reactions.map((r) => (
-                <span key={r.emoji} className={`chip reaction ${r.mine ? "chip-on on" : ""}`}>
-                  {r.emoji} {r.count}
-                </span>
-              ))}
-              {["🔥", "🚀", "👍"].map((emoji) => (
-                <button
-                  key={emoji}
-                  className={`chip reaction ${message.reactions.some((r) => r.emoji === emoji && r.mine) ? "chip-on on" : ""}`}
-                  onClick={() =>
-                    void fetch("/api/reactions", {
-                      method: "POST",
-                      headers: { "content-type": "application/json" },
-                      body: JSON.stringify({ messageId: message.id, emoji }),
-                    }).then(() => load())
-                  }
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-          </article>
-        ))}
+                  {message.reactions.length > 0 ? (
+                    <div className="reactions chat-reactions">
+                      {message.reactions.map((r) => (
+                        <span key={r.emoji} className={`chip reaction ${r.mine ? "chip-on on" : ""}`}>
+                          {r.emoji} {r.count}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="chat-msg-actions">
+                    {["🔥", "🚀", "👍"].map((emoji) => (
+                      <button
+                        key={emoji}
+                        className={`chat-action-btn reaction-quick ${
+                          message.reactions.some((r) => r.emoji === emoji && r.mine) ? "on" : ""
+                        }`}
+                        type="button"
+                        aria-label={`React with ${emoji}`}
+                        title={`React ${emoji}`}
+                        onClick={() =>
+                          void fetch("/api/reactions", {
+                            method: "POST",
+                            headers: { "content-type": "application/json" },
+                            body: JSON.stringify({ messageId: message.id, emoji }),
+                          }).then(() => load())
+                        }
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                    {roomKind === "announce" && !message.parent_id ? (
+                      <button
+                        className="chat-action-btn"
+                        type="button"
+                        onClick={() => setOpenThread(openThread === message.id ? null : message.id)}
+                      >
+                        {openThread === message.id ? "Hide replies" : "Replies"}
+                      </button>
+                    ) : null}
+                    {canManage ? (
+                      <button
+                        className="chat-action-btn"
+                        type="button"
+                        onClick={() =>
+                          void fetch(`/api/chat/${conversationId}/pin`, {
+                            method: "POST",
+                            headers: { "content-type": "application/json" },
+                            body: JSON.stringify({ messageId: message.id, pinned: !message.pinned_at }),
+                          }).then(() => load())
+                        }
+                      >
+                        {message.pinned_at ? "Unpin" : "Pin"}
+                      </button>
+                    ) : null}
+                    {currentUserId && message.author_id === currentUserId ? (
+                      <>
+                        <button
+                          className="chat-action-btn"
+                          type="button"
+                          onClick={() => {
+                            const next = window.prompt("Edit comment", message.body);
+                            if (next == null) return;
+                            void fetch(`/api/content/comment/${message.id}`, {
+                              method: "PATCH",
+                              headers: { "content-type": "application/json" },
+                              body: JSON.stringify({ body: next }),
+                            }).then(() => load());
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="chat-action-btn"
+                          type="button"
+                          onClick={() =>
+                            void fetch(`/api/content/comment/${message.id}`, {
+                              method: "DELETE",
+                              headers: { "content-type": "application/json" },
+                              body: JSON.stringify({ reason: "owner delete" }),
+                            }).then(() => load())
+                          }
+                        >
+                          Delete
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
         {typingLabel ? <div className="caption muted">● ● ● {typingLabel} is typing...</div> : null}
       </div>
       {canPost && !announceLocked ? (
         <div className="composer-dock">
           {picker === "gif" && klipyOn ? (
-            <div className="card" style={{ marginBottom: 8 }}>
+            <div className="card chat-picker">
               <div className="space">
                 <strong>GIF Picker</strong>
-                <span className="caption muted">TRENDING ON CAMPUS</span>
+                <div className="row" style={{ gap: 8 }}>
+                  <span className="caption muted">TRENDING ON CAMPUS</span>
+                  <button className="picker-close" type="button" aria-label="Close picker" title="Close" onClick={() => setPicker(null)}>
+                    <Icon name="close" size={16} />
+                  </button>
+                </div>
               </div>
               <input
                 className="field"
@@ -568,8 +634,13 @@ export function ChatPanel({
             </div>
           ) : null}
           {picker === "gif" && !klipyOn ? (
-            <div className="card" style={{ marginBottom: 8 }}>
-              <strong>Campus GIF board</strong>
+            <div className="card chat-picker">
+              <div className="space">
+                <strong>Campus GIF board</strong>
+                <button className="picker-close" type="button" aria-label="Close picker" title="Close" onClick={() => setPicker(null)}>
+                  <Icon name="close" size={16} />
+                </button>
+              </div>
               <div className="grid-2" style={{ marginTop: 8 }}>
                 {CAMPUS_MEMES.map((meme) => (
                   <button
@@ -585,17 +656,23 @@ export function ChatPanel({
             </div>
           ) : null}
           {picker === "meme" ? (
-            <div className="card" style={{ marginBottom: 8 }}>
+            <div className="card chat-picker">
               <div className="space">
                 <strong>Meme Maker</strong>
-                <span className="tag tag-note">TEMPLATE: DRAKE</span>
+                <div className="row" style={{ gap: 8 }}>
+                  <span className="tag tag-note">TEMPLATE: DRAKE</span>
+                  <button className="picker-close" type="button" aria-label="Close picker" title="Close" onClick={() => setPicker(null)}>
+                    <Icon name="close" size={16} />
+                  </button>
+                </div>
               </div>
               <canvas ref={canvasRef} className="meme-canvas" />
-              <input className="field" value={topText} onChange={(e) => setTopText(e.target.value)} />
-              <input className="field" value={bottomText} onChange={(e) => setBottomText(e.target.value)} />
+              <input className="field" value={topText} onChange={(e) => setTopText(e.target.value)} aria-label="Meme top text" />
+              <input className="field" value={bottomText} onChange={(e) => setBottomText(e.target.value)} aria-label="Meme bottom text" />
               <input
                 type="file"
                 accept="image/*"
+                aria-label="Meme background image"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
@@ -621,12 +698,17 @@ export function ChatPanel({
             </div>
           ) : null}
           {picker === "sticker" ? (
-            <div className="card" style={{ marginBottom: 8 }}>
+            <div className="card chat-picker">
               <div className="space">
                 <strong>Campus Stickers</strong>
-                <span className="caption" style={{ color: "var(--coral)" }}>
-                  JAIPUR PACK
-                </span>
+                <div className="row" style={{ gap: 8 }}>
+                  <span className="caption" style={{ color: "var(--coral)" }}>
+                    JAIPUR PACK
+                  </span>
+                  <button className="picker-close" type="button" aria-label="Close picker" title="Close" onClick={() => setPicker(null)}>
+                    <Icon name="close" size={16} />
+                  </button>
+                </div>
               </div>
               <div className="row">
                 {STICKERS.map((sticker) => (
@@ -656,22 +738,74 @@ export function ChatPanel({
               </button>
             </div>
           ) : null}
-          <div className="composer-row">
-            {klipyOn ? (
-              <button className={`chip ${picker === "gif" ? "chip-on" : ""}`} onClick={() => setPicker(picker === "gif" ? null : "gif")}>
-                GIF
+          {attachOpen ? (
+            <div className="attach-menu" role="menu" aria-label="Attach to message">
+              <button
+                className={`attach-item ${picker === "gif" ? "on" : ""}`}
+                type="button"
+                role="menuitem"
+                aria-label="GIF"
+                title="GIF"
+                onClick={() => toggleTool("gif")}
+              >
+                <Icon name="gif" size={20} />
+                <span>GIF</span>
               </button>
-            ) : null}
-            <button className={`chip ${picker === "meme" ? "chip-on" : ""}`} onClick={() => setPicker(picker === "meme" ? null : "meme")}>
-              Meme
-            </button>
-            <button className={`chip ${picker === "sticker" ? "chip-on" : ""}`} onClick={() => setPicker(picker === "sticker" ? null : "sticker")}>
-              + Stickers
+              <button
+                className={`attach-item ${picker === "meme" ? "on" : ""}`}
+                type="button"
+                role="menuitem"
+                aria-label="Meme"
+                title="Meme"
+                onClick={() => toggleTool("meme")}
+              >
+                <Icon name="meme" size={20} />
+                <span>Meme</span>
+              </button>
+              <button
+                className={`attach-item ${picker === "sticker" ? "on" : ""}`}
+                type="button"
+                role="menuitem"
+                aria-label="Stickers"
+                title="Stickers"
+                onClick={() => toggleTool("sticker")}
+              >
+                <Icon name="sticker" size={20} />
+                <span>Stickers</span>
+              </button>
+              <button
+                className="attach-item"
+                type="button"
+                role="menuitem"
+                aria-label="Upload"
+                title="Upload"
+                onClick={() => {
+                  setAttachOpen(false);
+                  fileRef.current?.click();
+                }}
+              >
+                <Icon name="upload" size={20} />
+                <span>Upload</span>
+              </button>
+            </div>
+          ) : null}
+          <div className="composer-pill">
+            <button
+              type="button"
+              className={`pill-icon-btn ${attachOpen || picker ? "on" : ""}`}
+              aria-label="Attach"
+              aria-haspopup="menu"
+              aria-expanded={attachOpen}
+              title="Attach GIF, meme, sticker or upload"
+              onClick={() => setAttachOpen((open) => !open)}
+            >
+              <Icon name="attach" size={20} />
             </button>
             <input
-              className="field"
+              className="composer-input"
               value={body}
               placeholder="Message lounge or paste a snippet link..."
+              aria-label="Message lounge or paste a snippet link"
               onChange={(e) => {
                 setBody(e.target.value);
                 writeDraft("chat", e.target.value, conversationId);
@@ -682,43 +816,37 @@ export function ChatPanel({
                 }
               }}
               onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setAttachOpen(false);
+                  setPicker(null);
+                }
                 if (e.key === "Enter") {
-                  void send({
-                    body,
-                    kind: "text",
-                    parentId: openThread && roomKind === "announce" ? openThread : undefined,
-                    replyToId: replyTo?.id,
-                  });
+                  e.preventDefault();
+                  sendText();
                 }
               }}
             />
             <button
-              className="btn btn-primary btn-send"
-              onClick={() =>
-                void send({
-                  body,
-                  kind: "text",
-                  parentId: openThread && roomKind === "announce" ? openThread : undefined,
-                  replyToId: replyTo?.id,
-                })
-              }
+              type="button"
+              className="pill-send-btn"
+              aria-label="Send message"
+              title={canSend ? "Send" : "Write a message first"}
+              disabled={!canSend}
+              onClick={sendText}
             >
-              Send
+              <Icon name="send" size={20} />
             </button>
-            <button className="btn btn-secondary" onClick={() => fileRef.current?.click()}>
-              Upload
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/gif,image/png,image/jpeg,image/webp"
-              hidden
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void upload(file, file.type === "image/gif" ? "gif" : "meme");
-              }}
-            />
           </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/gif,image/png,image/jpeg,image/webp"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void upload(file, file.type === "image/gif" ? "gif" : "meme");
+            }}
+          />
         </div>
       ) : (
         <p className="muted" style={{ padding: 16 }}>

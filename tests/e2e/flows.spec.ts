@@ -106,11 +106,14 @@ test("lounge chat shows link states and accepts a meme", async ({ page }) => {
   await page.goto("/chat/lounge-build");
   await expect(page.getByText(/SUSPICIOUS|BLOCKED|SAFE LINK|CHECKING/i).first()).toBeVisible();
   await page.getByPlaceholder(/Message lounge/i).fill("https://vgu.ac.in seating plan");
-  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("button", { name: "Send message" })).toBeEnabled();
+  await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText(/CHECKING LINK|SAFE LINK/i).first()).toBeVisible();
-  await page.getByRole("button", { name: "Meme" }).click();
+  await page.getByRole("button", { name: "Attach" }).click();
+  await page.getByRole("menuitem", { name: "Meme" }).click();
   await expect(page.getByText("Meme Maker")).toBeVisible();
-  await page.getByRole("button", { name: "+ Stickers" }).click();
+  await page.getByRole("button", { name: "Attach" }).click();
+  await page.getByRole("menuitem", { name: "Stickers" }).click();
   await page.getByRole("button", { name: "SHIP IT" }).click();
   await expect(page.getByTestId("chat-message").filter({ hasText: "SHIP IT" }).last()).toBeVisible();
 });

@@ -23,7 +23,7 @@ test("circle announcements stay separate and slowmode can be switched", async ({
   await page.getByTestId("circle-announcements").click();
   await expect(page.getByText(/Announcements/i).first()).toBeVisible();
   await page.getByPlaceholder(/Message lounge/i).fill(`Exam seating ${Date.now()}`);
-  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText(/Exam seating/i).first()).toBeVisible();
 });
 
@@ -34,6 +34,6 @@ test("keyword filter blocks a message before it posts", async ({ page }) => {
   await composer.click();
   await composer.pressSequentially("please share your otp with me", { delay: 20 });
   await expect(composer).toHaveValue("please share your otp with me");
-  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByTestId("post-error")).toContainText(/keyword filter/i);
 });

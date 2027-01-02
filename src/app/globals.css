@@ -365,7 +365,7 @@ html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"]
 .lounge-main { display: flex; flex-direction: column; min-height: 100vh; }
 .lounge-head { padding: 16px 20px; border-bottom: var(--border-width) solid var(--color-border); display: flex; justify-content: space-between; gap: 12px; }
 .lounge-body { padding: 16px 20px 120px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
-.composer-dock { position: sticky; bottom: 0; background: var(--color-background); border-top: var(--border-width) solid var(--color-border); padding: 12px 16px 16px; }
+.composer-dock { position: sticky; bottom: 0; z-index: var(--z-sticky, 5); background: var(--color-background); border-top: var(--border-width) solid var(--color-border); padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
 .theme-card { border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); padding: 12px; min-height: 120px; cursor: pointer; }
 .theme-card.on { border-color: var(--color-text-primary); }
 .swatch { width: 36px; height: 36px; border-radius: var(--radius-full); border: 0; cursor: pointer; }
@@ -477,8 +477,8 @@ html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"]
   .tabs a, .tabs button, .tabs span { min-height: 44px; padding: 8px 13px; }
   .chip { min-height: 44px; }
   .lounge-main { padding-bottom: 84px; }
-  .composer-dock { bottom: 72px; }
-  .lounge-body { padding-bottom: 180px; }
+  .lounge-body { padding-bottom: 150px; }
+  .composer-dock { bottom: calc(88px + env(safe-area-inset-bottom)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
   .week-pin, .week-day { grid-template-columns: 1fr; }
   .landing-nav, .auth-nav { padding: 16px 20px; min-height: 108px; align-items: flex-start; }
   .landing-links { flex-wrap: wrap; min-height: 64px; }
