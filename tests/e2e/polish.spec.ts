@@ -98,3 +98,20 @@ test("activity mark all as read clears the unread count", async ({ page }) => {
   await expect(page.getByText("0 unread")).toBeVisible();
   await expect(button).toBeDisabled();
 });
+
+test("library renewal opens a date field for existing books", async ({ page }) => {
+  await signIn(page);
+  const title = `E2E book ${Date.now()}`;
+  const created = await page.request.post("/api/library", {
+    data: { title, dueAt: "2027-02-10T09:00:00+05:30", issuedAt: "" },
+  });
+  expect(created.ok()).toBe(true);
+  await page.goto("/library");
+  const card = page.locator("article", { hasText: title });
+  await card.getByRole("button", { name: "Renewed" }).click();
+  const input = page.getByLabel(`New due date for ${title}`);
+  await expect(input).toHaveValue("2027-02-10");
+  await input.fill("2027-02-20");
+  await page.getByRole("button", { name: "Save new due date" }).click();
+  await expect(input).toHaveCount(0);
+});

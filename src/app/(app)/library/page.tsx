@@ -11,7 +11,7 @@ export default async function LibraryPage() {
     ? await sqlAs<{
         id: string;
         title: string;
-        starts_at: string;
+        starts_at: string | Date;
         status: string;
         library_name: string | null;
       }>(

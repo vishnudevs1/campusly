@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ymdInZone } from "@/lib/calendar-month";
 
 type Book = {
   id: string;
   title: string;
-  starts_at: string;
+  starts_at: string | Date;
   status: string;
   library_name: string | null;
 };
@@ -135,7 +136,7 @@ export function LibraryBoard({ initialItems = [] }: { initialItems?: Book[] }) {
                 type="button"
                 onClick={() => {
                   setRenewFor(renewFor === item.id ? null : item.id);
-                  setRenewDate(item.starts_at.slice(0, 10));
+                  setRenewDate(ymdInZone(item.starts_at));
                 }}
               >
                 Renewed
