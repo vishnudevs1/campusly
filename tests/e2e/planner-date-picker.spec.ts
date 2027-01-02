@@ -25,7 +25,7 @@ test("planner date picker offers quick picks and a calendar", async ({ page }) =
   await page.getByTestId("dtp-startsAt").click();
   await expect(page.getByRole("dialog", { name: /pick reminder time/i })).toBeVisible();
   await page.getByRole("button", { name: "Tomorrow 9 AM" }).click();
-  await expect(page.locator('input[name="startsAt"]')).toHaveValue(/^\d{4}-\d{2}-\d{2}T09:00$/);
+  await expect(page.locator('input[name="startsAt"]')).toHaveValue(/^\d{4}-\d{2}-\d{2}T09:00:00\+05:30$/);
   await page.getByRole("button", { name: "Next month" }).click();
   await page.getByRole("button", { name: /^12 / }).click();
   await page.getByRole("button", { name: "Tomorrow 9 AM" }).click();

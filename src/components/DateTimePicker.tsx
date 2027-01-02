@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   calendarCells,
   friendlyLabel,
+  istNow,
   MONTH_NAMES,
   normalizeInitial,
   presetValue,
@@ -52,7 +53,7 @@ export function DateTimePicker({
   const parts = toParts(value) ?? toParts(presetValue())!;
   const selectedDate = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
   const cells = calendarCells(cursor.year, cursor.month);
-  const today = toParts(presetValue())!;
+  const today = istNow();
 
   function update(next: string) {
     setValue(next);
@@ -78,7 +79,7 @@ export function DateTimePicker({
 
   return (
     <div className="dtp" ref={wrapRef}>
-      <input type="hidden" name={name} value={value} />
+      <input type="hidden" name={name} value={`${value}:00+05:30`} />
       <button
         type="button"
         className="field dtp-trigger"
@@ -172,10 +173,10 @@ export function DateTimePicker({
               <select
                 className="field dtp-select"
                 aria-label="Minute"
-                value={parts.minute - (parts.minute % 15)}
+                value={parts.minute}
                 onChange={(event) => pickTime({ minute: Number(event.target.value) })}
               >
-                {[0, 15, 30, 45].map((minute) => (
+                {Array.from({ length: 60 }, (_, minute) => minute).map((minute) => (
                   <option key={minute} value={minute}>
                     {String(minute).padStart(2, "0")}
                   </option>
