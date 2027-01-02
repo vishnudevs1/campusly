@@ -1,15 +1,11 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export function Mascot() {
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const eyes = useRef<SVGGElement>(null);
-  const hide = pathname.startsWith("/chat");
-
   useEffect(() => {
     const btn = button.current;
     const eyeGroup = eyes.current;
@@ -31,8 +27,6 @@ export function Mascot() {
       alive = false;
     };
   }, []);
-
-  if (hide && typeof window !== "undefined" && window.innerWidth < 980) return null;
 
   return (
     <div className="mascot-wrap">

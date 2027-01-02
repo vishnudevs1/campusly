@@ -20,7 +20,7 @@ export function TodayCircleCard({
       <div className="nr-circle-head">
         <div className="nr-row nr-between">
           <span className="nr-meta" style={{ color: "var(--color-text-primary)", fontWeight: 500 }}>
-            Today in your circle
+            Your batch today
           </span>
           <span className="nr-theme-dot">{themeLabel}</span>
         </div>

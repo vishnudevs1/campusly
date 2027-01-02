@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Icon } from "@/components/Icon";
+import { PageHeader } from "@/components/PageHeader";
 import { TodayCircleCard } from "@/components/notes/TodayCircleCard";
 import { StartupsSpotlight } from "@/components/StartupsSpotlight";
 import { StartupCatalog } from "@/lib/startups";
@@ -85,7 +86,13 @@ export default async function HomePage() {
        order by starts_at asc limit 6`,
     ),
     sql<{ id: string; name: string; member_count: number; lounge_id: string }>(
-      "select id, name, member_count, lounge_id from circles order by member_count desc",
+      `select c.id, c.name, c.member_count, c.lounge_id
+       from circles c
+       where c.visibility = 'public'
+          or exists (select 1 from circle_members m where m.circle_id = c.id and m.user_id = $1)
+       order by exists (select 1 from circle_members m where m.circle_id = c.id and m.user_id = $1) desc,
+                c.member_count desc`,
+      [user?.id ?? ""],
     ),
     user && plannerEnabled() ? todayItems(user.id) : Promise.resolve([]),
     user
@@ -113,7 +120,6 @@ export default async function HomePage() {
         )
       : Promise.resolve([]),
   ]);
-  const note = notes[0];
   const snippet = snippets[0];
   const startups = await StartupCatalog.list({}, user?.id);
   const featuredStartup = startups.find((item) => item.featured) ?? startups[0] ?? null;
@@ -124,81 +130,193 @@ export default async function HomePage() {
     : null;
   const label = user ? batchLabel(user) : "Your batch";
 
+  const hasToday = forms.length > 0 || today.length > 0 || deadlines.length > 0 || booksDue.length > 0;
+
   return (
     <div className="home-grid">
       <div className="feed">
-        <div className="home-top">
-          <div>
-            <div className="eyebrow">VGU Jaipur · {label}</div>
-            <h1 className="h2">Today in your circle</h1>
+        <PageHeader
+          icon="home"
+          tone="plain"
+          eyebrow={`VGU Jaipur · ${label}`}
+          title="Today in your circle"
+          trailing={
+            <Link href="/search" className="field home-search" aria-label="Search notes, code, events">
+              <Icon name="search" size={16} />
+              <span>Search notes, code…</span>
+            </Link>
+          }
+        />
+        {hasToday ? (
+          <section className="card today-card" aria-label="Your day">
+            {forms.length > 0 ? (
+              <div className="today-block" data-testid="action-needed">
+                <div className="eyebrow">Action needed</div>
+                {forms.map((form) => (
+                  <Link key={form.id} href="/forms" className="today-row">
+                    <span className="today-row-copy">
+                      <strong>{form.title}</strong>
+                      <span className="caption muted">
+                        {new Date(form.deadline).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
+                      </span>
+                    </span>
+                    <Icon name="chevron" size={16} />
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+            {today.length > 0 ? (
+              <div className="today-block" data-testid="three-today">
+                <div className="eyebrow">3 things today</div>
+                {today.map((item) => (
+                  <Link key={item.id} href="/planner" className="today-row">
+                    <span className="today-row-copy">
+                      <strong>{item.title}</strong>
+                      <span className="caption muted">{item.kind}</span>
+                    </span>
+                    <Icon name="chevron" size={16} />
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+            {deadlines.length > 0 ? (
+              <div className="today-block" data-testid="due-soon">
+                <div className="eyebrow">Due soon</div>
+                {deadlines.slice(0, 3).map((item) => (
+                  <Link key={item.id} href="/deadlines" className="today-row">
+                    <span className="today-row-copy">
+                      <strong>{item.title}</strong>
+                      <span className="caption muted">
+                        {new Date(item.due_at).toLocaleString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          timeZone: "Asia/Kolkata",
+                        })}
+                      </span>
+                    </span>
+                    <Icon name="chevron" size={16} />
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+            {booksDue.length > 0 ? (
+              <div className="today-block" data-testid="books-due">
+                <div className="eyebrow">Books due</div>
+                {booksDue.map((book) => (
+                  <Link key={book.id} href="/library" className="today-row">
+                    <span className="today-row-copy">
+                      <strong>{book.title}</strong>
+                      <span className="caption muted">
+                        {book.status === "overdue" ? "Overdue" : "Due"}{" "}
+                        {new Date(book.starts_at).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          timeZone: "Asia/Kolkata",
+                        })}
+                      </span>
+                    </span>
+                    <Icon name="chevron" size={16} />
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+        <section className="feed-section" aria-labelledby="shared-today-title">
+          <div className="section-head-row">
+            <h2 className="eyebrow" id="shared-today-title">
+              Shared today
+            </h2>
+            <Link href="/notes" className="caption text-link">
+              All notes →
+            </Link>
           </div>
-          <Link href="/search" className="field home-search">
-            <Icon name="search" size={16} />
-            <span>Search notes, code...</span>
-          </Link>
-        </div>
-        {forms.length > 0 ? (
-          <section className="card" data-testid="action-needed">
-            <div className="eyebrow">Action needed</div>
-            {forms.map((form) => (
-              <Link key={form.id} href="/forms" className="space" style={{ padding: "8px 0" }}>
-                <strong>{form.title}</strong>
-                <span className="caption muted">{new Date(form.deadline).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
+          {notes.length === 0 ? (
+            <div className="empty card empty-compact">
+              <strong>Nothing shared today yet</strong>
+              <p className="caption muted">Be the first — upload a note or PYQ for your batch.</p>
+              <Link href="/notes/new" className="btn btn-secondary">
+                Upload a note
               </Link>
-            ))}
-          </section>
-        ) : null}
-        {today.length > 0 ? (
-          <section className="card" data-testid="three-today">
-            <div className="eyebrow">3 things today</div>
-            {today.map((item) => (
-              <Link key={item.id} href="/planner" className="space" style={{ padding: "8px 0" }}>
-                <strong>{item.title}</strong>
-                <span className="caption muted">{item.kind}</span>
-              </Link>
-            ))}
-          </section>
-        ) : null}
+            </div>
+          ) : (
+            <div className="feed-list">
+              {notes.map((item) => (
+                <article key={item.id} className="card feed-card">
+                  <div className="feed-byline">
+                    <span className="avatar avatar-sm" aria-hidden>
+                      {item.author.slice(0, 2).toUpperCase()}
+                    </span>
+                    <span className="feed-author">{item.author}</span>
+                    <span className="caption muted mono">
+                      {label} · {timeAgo(item.created_at)}
+                    </span>
+                  </div>
+                  <Link href={`/notes/${item.id}`} className="feed-card-title">
+                    <h3 className="h3">{item.title}</h3>
+                  </Link>
+                  <p className="secondary feed-excerpt">{item.body.slice(0, 160)}</p>
+                  <div className="feed-card-foot caption muted">
+                    <span>{item.pages} pages</span>
+                    <span aria-hidden>·</span>
+                    <span>{item.likes} likes</span>
+                    <span aria-hidden>·</span>
+                    <span>{item.saves} saves</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
         {deadlines.length > 0 ? (
-          <section className="card" data-testid="due-soon">
-            <div className="eyebrow">Due soon</div>
-            {deadlines.slice(0, 3).map((item) => (
-              <Link key={item.id} href="/events" className="space" style={{ padding: "8px 0" }}>
-                <strong>{item.title}</strong>
-                <span className="caption muted">
-                  {new Date(item.due_at).toLocaleString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}
-                </span>
+          <section className="deadlines" data-testid="deadlines-strip" aria-labelledby="deadlines-title">
+            <div className="section-head-row">
+              <h2 className="eyebrow accent-text" id="deadlines-title">
+                Deadlines · pin yours
+              </h2>
+              <Link href="/deadlines" className="caption text-link">
+                Add or confirm →
               </Link>
-            ))}
+            </div>
+            <div className="deadline-row">
+              {deadlines.map((item) => (
+                <Link key={item.id} href="/deadlines" className="card deadline-card">
+                  <span
+                    className="caption deadline-kicker"
+                    style={{ color: item.kind === "exam" ? "var(--color-danger)" : "var(--color-accent)" }}
+                  >
+                    {item.kind.toUpperCase()} · {item.confirm_count} confirmed{item.pinned ? " · PINNED" : ""}
+                  </span>
+                  <strong>{item.title}</strong>
+                  <span className="caption muted">
+                    {new Date(item.due_at).toLocaleString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "numeric",
+                      minute: "2-digit",
+                      timeZone: "Asia/Kolkata",
+                    })}
+                  </span>
+                </Link>
+              ))}
+            </div>
           </section>
         ) : null}
-        {user ? (
-          <section className="card" data-testid="books-due">
-            <div className="eyebrow">Books due</div>
-            {booksDue.length === 0 ? <p className="caption muted">No books due</p> : null}
-            {booksDue.map((book) => (
-              <Link key={book.id} href="/library" className="space" style={{ padding: "8px 0" }}>
-                <strong>{book.title}</strong>
-                <span className="caption muted">
-                  {book.status === "overdue" ? "Overdue" : "Due"}{" "}
-                  {new Date(book.starts_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}
-                </span>
-              </Link>
-            ))}
-          </section>
-        ) : null}
-        <StartupsSpotlight featured={featuredStartup} hiringCount={hiringStartups} total={startups.length} />
-        {lostFoundEnabled() ? (
-          <section className="card lost-found-identity" data-testid="lost-found-tile">
-            <div className="eyebrow">Found near you</div>
-            {foundNear.length === 0 ? <p className="caption muted">No found items posted yet</p> : null}
-            {foundNear.map((item) => (
-              <Link key={item.id} href={`/lost-found/${item.id}`} className="space" style={{ padding: "8px 0" }}>
-                <strong>{item.item}</strong>
-                <span className="caption muted">{item.place}</span>
-              </Link>
-            ))}
-          </section>
+        {snippet ? (
+          <article className="card feed-card">
+            <div className="feed-byline">
+              <span className="avatar avatar-sm" aria-hidden>
+                {snippet.author.slice(0, 2).toUpperCase()}
+              </span>
+              <span className="feed-author">{snippet.author}</span>
+              <span className="caption muted">· {timeAgo(snippet.created_at)}</span>
+              <span className="tag tag-code feed-tag">{snippet.language.toUpperCase()}</span>
+            </div>
+            <Link href={`/snippets/${snippet.id}`} className="feed-card-title">
+              <h3 className="h3">{snippet.title}</h3>
+            </Link>
+            <CodeBlock code={snippet.code} maxLines={6} />
+          </article>
         ) : null}
         <TodayCircleCard
           themeLabel="Chai sunset"
@@ -230,94 +348,52 @@ export default async function HomePage() {
             }),
           }))}
         />
-        <section className="deadlines" data-testid="deadlines-strip">
-          <div className="space">
-            <span className="eyebrow" style={{ color: "var(--color-accent)" }}>
-              Deadlines · pin yours
-            </span>
-            <Link href="/deadlines" className="caption tap-link">
-              Add or confirm →
-            </Link>
-          </div>
-          <div className="deadline-row">
-            {deadlines.map((item) => (
-              <Link key={item.id} href="/deadlines" className="card">
-                <div className="caption" style={{ color: item.kind === "exam" ? "var(--color-danger)" : "var(--color-accent)" }}>
-                  {item.kind.toUpperCase()} · {item.confirm_count} confirmed{item.pinned ? " · PINNED" : ""}
-                </div>
-                <strong>{item.title}</strong>
-                <div className="caption muted">
-                  {new Date(item.due_at).toLocaleString("en-IN", {
-                    day: "numeric",
-                    month: "short",
-                    hour: "numeric",
-                    minute: "2-digit",
-                    timeZone: "Asia/Kolkata",
-                  })}
-                </div>
+        {lostFoundEnabled() && foundNear.length > 0 ? (
+          <section className="card lost-found-identity" data-testid="lost-found-tile">
+            <div className="section-head-row">
+              <h2 className="eyebrow">Found near you</h2>
+              <Link href="/lost-found" className="caption text-link">
+                All items →
+              </Link>
+            </div>
+            {foundNear.map((item) => (
+              <Link key={item.id} href={`/lost-found/${item.id}`} className="today-row">
+                <span className="today-row-copy">
+                  <strong>{item.item}</strong>
+                  <span className="caption muted">{item.place}</span>
+                </span>
+                <Icon name="chevron" size={16} />
               </Link>
             ))}
-          </div>
-        </section>
-        <section>
-          <div className="eyebrow">Shared today</div>
-          {notes.length === 0 ? (
-            <div className="empty card">
-              <strong>No notes shared today</strong>
-              <p>Upload a note or PYQ so your batch can find it.</p>
-              <Link href="/notes" className="btn btn-primary">
-                Open Notes & PYQs
-              </Link>
-            </div>
-          ) : null}
-          {notes.map((item) => (
-            <article key={item.id} className="card" style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 12 }}>
-              <div className="row">
-                <span className="avatar avatar-sm">{item.author.slice(0, 2).toUpperCase()}</span>
-                <strong>{item.author}</strong>
-                <span className="caption muted mono">
-                  · {label} · {timeAgo(item.created_at)}
-                </span>
-              </div>
-              <Link href={`/notes/${item.id}`}>
-                <h2 className="h3">{item.title}</h2>
-              </Link>
-              <p className="secondary">{item.body.slice(0, 160)}</p>
-            </article>
-          ))}
-        </section>
-        {snippet ? (
-          <article className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div className="row">
-              <span className="avatar">{snippet.author.slice(0, 2).toUpperCase()}</span>
-              <strong>{snippet.author}</strong>
-              <span className="caption muted">· {timeAgo(snippet.created_at)}</span>
-              <span className="tag tag-code" style={{ marginLeft: "auto" }}>
-                {snippet.language.toUpperCase()}
-              </span>
-            </div>
-            <Link href={`/snippets/${snippet.id}`}>
-              <h2 className="h3">{snippet.title}</h2>
-            </Link>
-            <CodeBlock code={snippet.code} maxLines={6} />
-          </article>
+          </section>
         ) : null}
-        {note ? null : null}
+        <StartupsSpotlight featured={featuredStartup} hiringCount={hiringStartups} total={startups.length} />
       </div>
       <aside className="rail">
-        <section className="home-events">
-          <div className="space">
-            <span className="eyebrow">This week at VGU</span>
+        <section className="home-events" aria-labelledby="rail-events-title">
+          <div className="section-head-row">
+            <h2 className="eyebrow" id="rail-events-title">
+              This week at VGU
+            </h2>
             <Link href="/events" className="caption rail-link">
               All events →
             </Link>
           </div>
-          {events.length === 0 ? <p className="caption muted">No upcoming campus events.</p> : null}
+          {events.length === 0 ? <p className="caption muted rail-empty">No upcoming campus events.</p> : null}
           {events.map((event, index) => (
             <Link key={event.id} href={`/events/${event.id}`} className="rail-event">
               <span className="rail-event-date" aria-hidden>
-                <b>{new Date(event.starts_at).toLocaleDateString("en-IN", { day: "2-digit", timeZone: "Asia/Kolkata" })}</b>
-                <i>{new Date(event.starts_at).toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" }).toUpperCase()}</i>
+                <b>
+                  {new Date(event.starts_at).toLocaleDateString("en-IN", {
+                    day: "2-digit",
+                    timeZone: "Asia/Kolkata",
+                  })}
+                </b>
+                <i>
+                  {new Date(event.starts_at)
+                    .toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })
+                    .toUpperCase()}
+                </i>
               </span>
               <span className="rail-event-body">
                 <span className="rail-event-kicker">
@@ -331,16 +407,27 @@ export default async function HomePage() {
             </Link>
           ))}
         </section>
-        <div>
-          <div className="eyebrow">Your circles</div>
-          {circles.length === 0 ? <p className="caption muted">No circles yet. Discover one to join your batch.</p> : null}
-          {circles.map((item) => (
-            <Link key={item.id} href={`/circles/${item.id}`} className="space" style={{ padding: "8px 0" }}>
-              <span>{item.name}</span>
-              <span className="caption muted mono">{item.member_count}</span>
+        <section aria-labelledby="rail-circles-title">
+          <div className="section-head-row">
+            <h2 className="eyebrow" id="rail-circles-title">
+              Your circles
+            </h2>
+            <Link href="/circles" className="caption rail-link">
+              All circles →
             </Link>
-          ))}
-        </div>
+          </div>
+          {circles.length === 0 ? (
+            <p className="caption muted rail-empty">No circles yet. Discover one to join your batch.</p>
+          ) : null}
+          <div className="rail-list">
+            {circles.map((item) => (
+              <Link key={item.id} href={`/circles/${item.id}`} className="rail-list-link">
+                <span>{item.name}</span>
+                <span className="caption muted mono">{item.member_count}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
       </aside>
     </div>
   );
