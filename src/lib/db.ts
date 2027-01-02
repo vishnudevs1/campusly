@@ -1,16 +1,31 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import pg from "pg";
-import { getActor, type Actor } from "./actor";
+import { getActor, setActor, type Actor } from "./actor";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
 const cache = globalThis as unknown as { dbPool?: pg.Pool; dbLocal?: Promise<PGlite>; launchSeeded?: Promise<void> };
 
+function sqlLiteral(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+
 async function applyActor(query: (text: string, params?: unknown[]) => Promise<unknown>, actor: Actor | null) {
-  await query("select set_config('app.user_id', $1, true)", [actor?.id ?? ""]);
-  await query("select set_config('app.role', $1, true)", [actor?.role ?? ""]);
+  await query("select set_config('app.user_id', $1, true), set_config('app.role', $2, true)", [
+    actor?.id ?? "",
+    actor?.role ?? "",
+  ]);
+}
+
+// One round trip for the whole transaction preamble: the simple query protocol
+// runs `begin` and both set_config calls as a single message on the wire.
+async function beginAs(client: pg.PoolClient, actor: Actor | null) {
+  await client.query(
+    `begin; select set_config('app.user_id', ${sqlLiteral(actor?.id ?? "")}, true), set_config('app.role', ${sqlLiteral(actor?.role ?? "")}, true)`,
+  );
 }
 
 async function resolveActor(
@@ -44,6 +59,17 @@ async function resolveActor(
   } catch {
     return null;
   }
+}
+
+// Resolving the session is one query; a request that runs several unscoped
+// statements must not pay for it once per statement. The resolved actor lives
+// in the request-scoped async context so it never outlives the request.
+async function sessionActor(): Promise<Actor | null> {
+  const known = getActor();
+  if (known) return known;
+  const resolved = await resolveActor((text, params) => runQuery(null, text, params ?? []));
+  if (resolved) setActor(resolved);
+  return resolved;
 }
 
 async function runQuery<T>(
@@ -81,19 +107,15 @@ async function runQuery<T>(
         throw error;
       });
     await cache.launchSeeded;
+    const resolved = actor === undefined ? await sessionActor() : actor;
     const client = await cache.dbPool.connect();
     try {
-      await client.query("begin");
-      const resolved =
-        actor === undefined
-          ? await resolveActor(async (q, p) => (await client.query(q, p)).rows)
-          : actor;
-      await applyActor((q, p) => client.query(q, p), resolved);
+      await beginAs(client, resolved);
       const rows = (await client.query(text, params)).rows as T[];
       await client.query("commit");
       return rows;
     } catch (error) {
-      await client.query("rollback");
+      await client.query("rollback").catch(() => undefined);
       throw error;
     } finally {
       client.release();
@@ -112,11 +134,8 @@ async function runQuery<T>(
     throw error;
   });
   const db = await cache.dbLocal;
+  const resolved = actor === undefined ? await sessionActor() : actor;
   return db.transaction(async (tx) => {
-    const resolved =
-      actor === undefined
-        ? await resolveActor(async (q, p) => (await tx.query(q, p)).rows as never)
-        : actor;
     await applyActor((q, p) => tx.query(q, p), resolved);
     return (await tx.query<T>(text, params)).rows;
   });
@@ -139,7 +158,9 @@ export async function sqlAs<T = Record<string, unknown>>(
 
 async function startLocal(): Promise<PGlite> {
   const dir = process.env.PGLITE_DIR?.trim();
-  const db = new PGlite(dir || (process.env.NODE_ENV === "production" ? undefined : ".pglite"));
+  const db = new PGlite(dir || (process.env.NODE_ENV === "production" ? undefined : ".pglite"), {
+    extensions: { pg_trgm },
+  });
   try {
     await db.exec("create table if not exists schema_migrations (name text primary key)");
     const done = new Set(

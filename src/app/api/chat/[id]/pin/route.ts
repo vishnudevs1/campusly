@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
-import { cacheInvalidate } from "@/lib/cache";
 import { publish } from "@/lib/live";
 import { canReadConversation } from "@/lib/conversation-access";
 import { MessagePins } from "@/lib/message-pins";
@@ -19,7 +18,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: result.status === 403 ? "Forbidden" : "Not found" }, { status: result.status });
   }
   if (result.conversationId !== id) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  cacheInvalidate(`chat:${id}:`);
   publish(id, { type: "pin", id: payload.messageId });
   return NextResponse.json({ ok: true });
 }

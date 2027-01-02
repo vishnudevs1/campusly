@@ -25,9 +25,15 @@ export class Slowmode {
     return Slowmode.clamp(Number(rows[0]?.slowmode_seconds ?? 0));
   }
 
-  static async check(userId: string, conversationId: string, circleId: string | null, bypass: boolean) {
+  static async check(
+    userId: string,
+    conversationId: string,
+    circleId: string | null,
+    bypass: boolean,
+    knownSeconds?: number,
+  ) {
     if (bypass) return { ok: true as const, waitMs: 0, seconds: 0 };
-    const seconds = await Slowmode.secondsForCircle(circleId);
+    const seconds = knownSeconds ?? (await Slowmode.secondsForCircle(circleId));
     if (!seconds) return { ok: true as const, waitMs: 0, seconds: 0 };
     const rows = await sqlAs<{ created_at: string }>(
       admin,

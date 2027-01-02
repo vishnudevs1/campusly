@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { isUser, requireApiUser } from "@/lib/api";
-import { cacheInvalidate } from "@/lib/cache";
 import { collegeIdOf } from "@/lib/college";
 import { canReadConversation } from "@/lib/conversation-access";
 import { sqlAs } from "@/lib/db";
@@ -21,7 +20,6 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
      on conflict (conversation_id, user_id) do update set last_read_at = now()`,
     [id, user.id, college],
   );
-  cacheInvalidate(`chat:${id}:`);
   publish(id, { type: "read", userId: user.id });
   return NextResponse.json({ ok: true });
 }
