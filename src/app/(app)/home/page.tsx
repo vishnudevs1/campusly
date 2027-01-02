@@ -86,7 +86,13 @@ export default async function HomePage() {
        order by starts_at asc limit 6`,
     ),
     sql<{ id: string; name: string; member_count: number; lounge_id: string }>(
-      "select id, name, member_count, lounge_id from circles order by member_count desc",
+      `select c.id, c.name, c.member_count, c.lounge_id
+       from circles c
+       where c.visibility = 'public'
+          or exists (select 1 from circle_members m where m.circle_id = c.id and m.user_id = $1)
+       order by exists (select 1 from circle_members m where m.circle_id = c.id and m.user_id = $1) desc,
+                c.member_count desc`,
+      [user?.id ?? ""],
     ),
     user && plannerEnabled() ? todayItems(user.id) : Promise.resolve([]),
     user

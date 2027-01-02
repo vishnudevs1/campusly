@@ -8,9 +8,9 @@ test.beforeEach(async ({ page }, testInfo) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${octet}` });
 });
 
-async function signIn(page: Page) {
+async function signIn(page: Page, email = "vishnu.kumar@vgu.ac.in") {
   await page.goto("/sign-in");
-  await page.locator(".si-field:visible input").fill("vishnu.kumar@vgu.ac.in");
+  await page.locator(".si-field:visible input").fill(email);
   await page.locator("button.si-btn-primary:visible", { hasText: "Send 6-digit code" }).click();
   const boxes = page.locator(".otp-box:visible");
   await boxes.first().waitFor();
@@ -105,4 +105,23 @@ test("skip link and visible keyboard focus", async ({ page }, testInfo) => {
   await expect(navLink).toBeFocused();
   const outline = await navLink.evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(outline).not.toBe("none");
+});
+
+test("home circles rail only links to circles the student can open", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile");
+  const email = `e2e-shell-${Date.now()}@vgu.ac.in`;
+  await signIn(page, "alok.kumar@vgu.ac.in");
+  await page.request.post("/api/admin/pilot", {
+    data: { action: "invite", email, reason: "e2e shell circles" },
+  });
+  await page.request.post("/api/auth", { data: { action: "logout" } });
+  await signIn(page, email);
+  await page.goto("/home");
+  const links = page.locator(".rail-list-link");
+  expect(await links.count()).toBeGreaterThan(0);
+  const hrefs = await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")!));
+  for (const href of hrefs) {
+    const res = await page.request.get(href);
+    expect(res.status(), `${href} should open for a student who can see it`).toBe(200);
+  }
 });
