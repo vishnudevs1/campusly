@@ -158,7 +158,7 @@ export async function sqlAs<T = Record<string, unknown>>(
 
 async function startLocal(): Promise<PGlite> {
   const dir = process.env.PGLITE_DIR?.trim();
-  const db = new PGlite(dir || (process.env.NODE_ENV === "production" ? undefined : ".pglite"), {
+  const db = new PGlite(dir || (process.env.NODE_ENV === "production" ? "memory://" : ".pglite"), {
     extensions: { pg_trgm },
   });
   try {
