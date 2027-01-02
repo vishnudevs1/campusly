@@ -68,8 +68,18 @@ export default async function HomePage() {
        limit 8`,
       [user?.id ?? ""],
     ),
-    sql<{ id: string; title: string; place: string; going: number; starts_at: string; official: boolean; category: string }>(
-      `select id, title, place, going, starts_at, official, category from events
+    sql<{
+      id: string;
+      title: string;
+      place: string;
+      going: number;
+      starts_at: string;
+      ends_at: string | null;
+      official: boolean;
+      category: string;
+      host: string | null;
+    }>(
+      `select id, title, place, going, starts_at, ends_at, official, category, host from events
        where college_id = 'col-vgu' and approval_status = 'approved' and deleted_at is null and hidden = false
          and coalesce(ends_at, starts_at) >= now()
        order by starts_at asc limit 6`,
@@ -295,24 +305,32 @@ export default async function HomePage() {
         {note ? null : null}
       </div>
       <aside className="rail">
-        <div className="space">
-          <span className="eyebrow">This week at VGU</span>
-          <Link href="/events" className="caption" style={{ color: "var(--color-accent)" }}>
-            All events →
-          </Link>
-        </div>
-        {events.length === 0 ? <p className="caption muted">No upcoming campus events.</p> : null}
-        {events.map((event) => (
-          <Link key={event.id} href={`/events/${event.id}`} className="card">
-            <div className="caption" style={{ color: "var(--color-accent)" }}>
-              {event.official ? "Campus" : "Unofficial"} · {event.category}
-            </div>
-            <strong>{event.title}</strong>
-            <div className="muted caption">
-              {event.place} · {event.going} going
-            </div>
-          </Link>
-        ))}
+        <section className="home-events">
+          <div className="space">
+            <span className="eyebrow">This week at VGU</span>
+            <Link href="/events" className="caption rail-link">
+              All events →
+            </Link>
+          </div>
+          {events.length === 0 ? <p className="caption muted">No upcoming campus events.</p> : null}
+          {events.map((event, index) => (
+            <Link key={event.id} href={`/events/${event.id}`} className="rail-event">
+              <span className="rail-event-date" aria-hidden>
+                <b>{new Date(event.starts_at).toLocaleDateString("en-IN", { day: "2-digit", timeZone: "Asia/Kolkata" })}</b>
+                <i>{new Date(event.starts_at).toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" }).toUpperCase()}</i>
+              </span>
+              <span className="rail-event-body">
+                <span className="rail-event-kicker">
+                  {index === 0 ? "Next up" : event.official ? "Campus" : "Student"} · {event.category}
+                </span>
+                <strong className="rail-event-title">{event.title}</strong>
+                <span className="caption muted">
+                  {event.place} · {event.going} going
+                </span>
+              </span>
+            </Link>
+          ))}
+        </section>
         <div>
           <div className="eyebrow">Your circles</div>
           {circles.length === 0 ? <p className="caption muted">No circles yet. Discover one to join your batch.</p> : null}

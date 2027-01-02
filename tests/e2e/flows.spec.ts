@@ -112,7 +112,7 @@ test("lounge chat shows link states and accepts a meme", async ({ page }) => {
   await expect(page.getByText("Meme Maker")).toBeVisible();
   await page.getByRole("button", { name: "+ Stickers" }).click();
   await page.getByRole("button", { name: "SHIP IT" }).click();
-  await expect(page.getByText("SHIP IT").first()).toBeVisible();
+  await expect(page.getByTestId("chat-message").filter({ hasText: "SHIP IT" }).last()).toBeVisible();
 });
 
 test("theme switching and lite mode", async ({ page }) => {
