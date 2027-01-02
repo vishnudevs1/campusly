@@ -4,7 +4,7 @@ export function Bone({ className = "" }: { className?: string }) {
 
 export function PageHeaderSkeleton({ tabs = 2 }: { tabs?: number }) {
   return (
-    <header className="section-header" data-testid="page-header">
+    <div className="section-header" data-testid="page-header">
       <div className="section-header-main">
         <div className="section-header-left">
           <Bone className="skel-tile" />
@@ -22,7 +22,7 @@ export function PageHeaderSkeleton({ tabs = 2 }: { tabs?: number }) {
           ))}
         </div>
       ) : null}
-    </header>
+    </div>
   );
 }
 
@@ -112,16 +112,40 @@ export function HomeSkeleton() {
   return (
     <div className="home-grid" data-testid="home-loading" aria-busy="true">
       <div className="feed">
-        <Bone className="skel-h1" />
-        <article className="card skel-card">
-          <Bone className="skel-h3" />
-          <Bone className="skel-line" />
-        </article>
-        <article className="card skel-card">
-          <Bone className="skel-h3" />
-          <Bone className="skel-line" />
-        </article>
+        <PageHeaderSkeleton tabs={0} />
+        <div className="card skel-panel">
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="skel-row">
+              <Bone className="skel-avatar" />
+              <div className="skel-row-copy">
+                <Bone className="skel-line short" />
+                <Bone className="skel-caption" />
+              </div>
+            </div>
+          ))}
+        </div>
+        {Array.from({ length: 2 }, (_, i) => (
+          <article key={i} className="card skel-card">
+            <div className="skel-row">
+              <Bone className="skel-avatar" />
+              <Bone className="skel-caption" />
+            </div>
+            <Bone className="skel-h3" />
+            <Bone className="skel-line" />
+            <Bone className="skel-line short" />
+          </article>
+        ))}
       </div>
+      <aside className="rail skel-rail" aria-hidden="true">
+        <Bone className="skel-caption" />
+        {Array.from({ length: 4 }, (_, i) => (
+          <Bone key={i} className="skel-rail-row" />
+        ))}
+        <Bone className="skel-caption" />
+        {Array.from({ length: 4 }, (_, i) => (
+          <Bone key={i} className="skel-line" />
+        ))}
+      </aside>
     </div>
   );
 }
