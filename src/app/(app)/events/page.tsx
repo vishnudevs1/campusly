@@ -49,13 +49,19 @@ export default async function EventsPage({
     : [];
   const attendees = hostedRows.length
     ? await sql<{ event_id: string; name: string; status: string }>(
-        `select r.event_id, u.name, r.status
-         from rsvps r
-         join users u on u.id = r.user_id
-         join events e on e.id = r.event_id
-         where e.author_id = $1 and e.deleted_at is null
-         order by r.event_id asc, case when r.status = 'going' then 0 else 1 end, u.name asc
-         limit 200`,
+        `select event_id, name, status from (
+           select r.event_id, u.name, r.status,
+                  row_number() over (
+                    partition by r.event_id
+                    order by case when r.status = 'going' then 0 else 1 end, u.name asc
+                  ) as rn
+           from rsvps r
+           join users u on u.id = r.user_id
+           join events e on e.id = r.event_id
+           where e.author_id = $1 and e.deleted_at is null
+         ) ranked
+         where rn <= 12
+         order by event_id asc, rn asc`,
         [user!.id],
       )
     : [];

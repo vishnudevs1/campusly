@@ -54,11 +54,11 @@ export function EventRegistration({
               : status === "interested"
                 ? "You're interested"
                 : active
-                  ? "Free entry · RSVP open"
+                  ? "RSVP open"
                   : "This event has ended"}
           </strong>
           <div className="caption muted">
-            {goingCount} going · no ticket fee
+            {goingCount} going · RSVP is saved on Campusly
           </div>
         </div>
       </div>

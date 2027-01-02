@@ -1,12 +1,22 @@
 export type EventPhase = "upcoming" | "today" | "live" | "ended";
 
+function istDay(value: string | number): string {
+  return new Date(value).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
 export function eventPhase(startsAt: string, endsAt: string | null, now = Date.now()): EventPhase {
   const start = new Date(startsAt).getTime();
-  const end = endsAt ? new Date(endsAt).getTime() : start + 4 * 60 * 60 * 1000;
-  if (now > end) return "ended";
-  if (now >= start) return "live";
-  const startDay = new Date(startsAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
-  const nowDay = new Date(now).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
+  const startDay = istDay(startsAt);
+  const nowDay = istDay(now);
+  if (endsAt) {
+    const end = new Date(endsAt).getTime();
+    if (now > end) return "ended";
+    if (now >= start) return "live";
+  } else if (nowDay > startDay) {
+    return "ended";
+  } else if (now >= start) {
+    return "live";
+  }
   if (startDay === nowDay) return "today";
   return "upcoming";
 }

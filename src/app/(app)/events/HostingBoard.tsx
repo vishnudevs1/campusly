@@ -101,14 +101,14 @@ export function HostingBoard({ events }: { events: HostedEvent[] }) {
                     <span className="caption muted">interested</span>
                   </div>
                 </div>
-                <div className="ev-host-people" aria-label={`${going.length} attendees going`}>
+                <div className="ev-host-people" aria-label={`${event.going} attendees going`}>
                   {going.slice(0, 5).map((person) => (
                     <span key={person.name} className="avatar avatar-sm" title={person.name}>
                       {initialsOf(person.name)}
                     </span>
                   ))}
-                  {going.length > 5 ? <span className="caption muted">+{going.length - 5}</span> : null}
-                  {going.length === 0 ? <span className="caption muted">No RSVPs yet</span> : null}
+                  {event.going > 5 ? <span className="caption muted">+{event.going - Math.min(going.length, 5)}</span> : null}
+                  {event.going === 0 ? <span className="caption muted">No RSVPs yet</span> : null}
                 </div>
               </div>
             </article>

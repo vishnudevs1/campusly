@@ -17,11 +17,11 @@ export function EventPass({
   attendee: string;
 }) {
   return (
-    <div className="ev-pass" role="group" aria-label="Your event pass" data-testid="event-pass">
+    <div className="ev-pass" role="group" aria-label="Your RSVP confirmation" data-testid="event-pass">
       <div className="ev-pass-main">
         <div className="ev-pass-kicker">
           <span className="ev-pass-dot" aria-hidden />
-          Campusly pass
+          Campusly RSVP
         </div>
         <strong className="ev-pass-title">{title}</strong>
         <div className="ev-pass-meta">
@@ -52,7 +52,7 @@ export function EventPass({
         </div>
         <div className="ev-pass-stub-copy">
           <code className="ev-pass-code">{code}</code>
-          <span className="ev-pass-hint">Show at the gate</span>
+          <span className="ev-pass-hint">Your RSVP confirmation</span>
         </div>
       </div>
     </div>
