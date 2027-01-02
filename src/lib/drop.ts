@@ -506,13 +506,7 @@ export async function confirmDrop(user: CampusUser, input: DropConfirmInput): Pr
       });
       const created = (draft as { created?: boolean }).created !== false;
       if (!created) {
-        const duplicateOf = (draft as { duplicateOf?: string }).duplicateOf ?? draft.id;
-        throw new DropError("Already in notices", 409, {
-          kind: "notices",
-          id: duplicateOf,
-          title,
-          href: "/notices",
-        });
+        throw new DropError("You already have this notice waiting for review", 409);
       }
       const categoryRaw = str(fields.category).toLowerCase();
       const summary = str(fields.summary);

@@ -77,9 +77,9 @@ export async function createNoticeDraft(input: {
     const pending = await sqlAs<{ id: string }>(
       { id: "system", role: "admin" },
       `select id from notices
-       where status = 'draft' and duplicate_of = $1 and content_hash = $2
+       where status = 'draft' and duplicate_of = $1 and content_hash = $2 and author_id = $3
        limit 1`,
-      [canonical, hash],
+      [canonical, hash, input.author.id],
     );
     if (pending[0]) return { id: pending[0].id, duplicate: true as const, duplicateOf: canonical, created: false as const };
     const duplicateId = `ntc-${crypto.randomUUID()}`;
