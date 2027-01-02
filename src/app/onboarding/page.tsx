@@ -29,15 +29,11 @@ type Guess = { year: number; branch: string; branchLabel: string; program: strin
 export default function OnboardingPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
-  const [picked, setPicked] = useState<string[]>([
-    "DSA & CP",
-    "Web3 & Solidity",
-    "AI / ML",
-    "Product Design",
-    "Hackathons",
-  ]);
-  const [circles, setCircles] = useState<string[]>(["cir-cs4b"]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [circles, setCircles] = useState<string[]>([]);
+  const [circleOptions, setCircleOptions] = useState<Array<{ id: string; name: string; visibility: string }>>([]);
   const [guess, setGuess] = useState<Guess | null>(null);
+  const [userMeta, setUserMeta] = useState<{ branch: string | null; semester: number | null; section: string | null } | null>(null);
   const [canRequestFaculty, setCanRequestFaculty] = useState(false);
   const [roleChoice, setRoleChoice] = useState<"student" | "faculty" | "">("");
   const [department, setDepartment] = useState("");
@@ -45,22 +41,45 @@ export default function OnboardingPage() {
   const [ready, setReady] = useState(false);
   const count = picked.length;
   const canContinue = count >= 3;
-  const branchLabel = guess?.branchLabel || "CSE";
-  const yearLabel = guess ? `Batch ${guess.year}` : "Sem 5 · Sec A";
-  const campusLine = `B.Tech ${branchLabel} · ${yearLabel} · VGU Jaipur`;
+  const branchLabel = guess?.branchLabel || userMeta?.branch || "";
+  const yearLabel = guess
+    ? `Batch ${guess.year}`
+    : userMeta?.semester
+      ? `Sem ${userMeta.semester}${userMeta.section ? ` · Sec ${userMeta.section}` : ""}`
+      : "your batch";
+  const campusLine = [branchLabel || "B.Tech", yearLabel, "VGU Jaipur"].filter(Boolean).join(" · ");
 
   const status = useMemo(() => `${count} selected · ${campusLine}`, [count, campusLine]);
 
   useEffect(() => {
     void fetch("/api/profile")
       .then((res) => res.json())
-      .then((data: { guess?: Guess | null; canRequestFaculty?: boolean }) => {
-        setGuess(data.guess ?? null);
-        setCanRequestFaculty(Boolean(data.canRequestFaculty));
-        if (data.guess) setRoleChoice("student");
-        setReady(true);
-      })
+      .then(
+        (data: {
+          guess?: Guess | null;
+          canRequestFaculty?: boolean;
+          user?: { branch?: string | null; semester?: number | null; section?: string | null };
+        }) => {
+          setGuess(data.guess ?? null);
+          setCanRequestFaculty(Boolean(data.canRequestFaculty));
+          if (data.user) {
+            setUserMeta({
+              branch: data.user.branch ?? null,
+              semester: data.user.semester ?? null,
+              section: data.user.section ?? null,
+            });
+          }
+          if (data.guess) setRoleChoice("student");
+          setReady(true);
+        },
+      )
       .catch(() => setReady(true));
+    void fetch("/api/circles")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { items?: Array<{ id: string; name: string; visibility: string }> } | null) => {
+        setCircleOptions((data?.items ?? []).filter((circle) => circle.visibility === "public"));
+      })
+      .catch(() => undefined);
   }, []);
 
   function toggle(list: string[], value: string, set: (v: string[]) => void) {
@@ -84,6 +103,15 @@ export default function OnboardingPage() {
         branch: guess?.branchLabel || undefined,
       }),
     });
+    if (!skip) {
+      for (const circleId of circles) {
+        await fetch("/api/circles", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ circleId }),
+        });
+      }
+    }
     router.push("/home");
   }
 
@@ -221,13 +249,19 @@ export default function OnboardingPage() {
             <div className="eyebrow">Step 3 · Circles</div>
             <h1 className="h1">Join your batch circles</h1>
             <p className="muted">Each circle has one lounge. Item threads stay attached to notes, snippets and events.</p>
-            {["cir-cs4b", "cir-build", "cir-vidhi"].map((id) => (
+            {circleOptions.length === 0 ? (
+              <p className="caption muted">No open circles right now — no stress, you can join later from Circles.</p>
+            ) : null}
+            {circleOptions.map((circle) => (
               <button
-                key={id}
-                className={`card ${circles.includes(id) ? "chip-on" : ""}`}
-                onClick={() => toggle(circles, id, setCircles)}
+                key={circle.id}
+                type="button"
+                className={`card ${circles.includes(circle.id) ? "chip-on" : ""}`}
+                aria-pressed={circles.includes(circle.id)}
+                onClick={() => toggle(circles, circle.id, setCircles)}
               >
-                {id === "cir-cs4b" ? "B.Tech CS Sem 4 (Sec B)" : id === "cir-build" ? "Build Club Jaipur" : "VidhiScan AI Crew"}
+                {circles.includes(circle.id) ? "✓ " : ""}
+                {circle.name}
               </button>
             ))}
             <div className="row">

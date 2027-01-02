@@ -23,3 +23,12 @@ export async function GET(request: Request) {
     next: items.length === limit && last ? encodeCursor(cursorStamp(last.created_at), last.id) : null,
   });
 }
+
+export async function POST(request: Request) {
+  const user = await requireApiUser();
+  if (!isUser(user)) return user;
+  const body = (await request.json().catch(() => ({}))) as { action?: string };
+  if (body.action !== "readAll") return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  await sql("update activity set unread = false where user_id = $1 and unread = true", [user.id]);
+  return NextResponse.json({ ok: true });
+}

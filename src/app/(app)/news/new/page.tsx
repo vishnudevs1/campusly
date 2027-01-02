@@ -32,15 +32,31 @@ export default function NewNewsPage() {
       <p className="muted" style={{ marginBottom: 12 }}>
         Links appear on the campus news page after an admin or moderator approves them.
       </p>
-      <form action={onSubmit} className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <input className="field" name="title" placeholder="Title" required />
-        <input className="field" name="url" placeholder="https://" required />
-        <textarea className="field textarea" name="summary" placeholder="Why it matters" />
-        <select className="field" name="category" defaultValue="Campus">
-          <option>Campus</option>
-          <option>Tech</option>
-          <option>Placements</option>
-        </select>
+      <form
+        action={onSubmit}
+        className="card"
+        style={{ display: "flex", flexDirection: "column", gap: 12 }}
+      >
+        <label className="label">
+          Title
+          <input className="field" style={{ marginTop: 6 }} name="title" placeholder="Title" required />
+        </label>
+        <label className="label">
+          Link
+          <input className="field" style={{ marginTop: 6 }} name="url" type="url" placeholder="https://" required />
+        </label>
+        <label className="label">
+          Why it matters
+          <textarea className="field textarea" style={{ marginTop: 6 }} name="summary" placeholder="One or two lines for students" />
+        </label>
+        <label className="label">
+          Category
+          <select className="field" style={{ marginTop: 6 }} name="category" defaultValue="Campus">
+            <option>Campus</option>
+            <option>Tech</option>
+            <option>Placements</option>
+          </select>
+        </label>
         {error ? <div className="alert">{error}</div> : null}
         <button className="btn btn-primary" type="submit">
           Share link

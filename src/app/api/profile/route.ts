@@ -29,7 +29,20 @@ export async function POST(request: Request) {
     semester?: number;
     section?: string;
     skip?: boolean;
+    preferences?: Record<string, unknown>;
   };
+  if (body.preferences) {
+    const allowed = ["notifyNotes", "eventReminders", "whatsappShares", "weeklyDigest"] as const;
+    const next: Record<string, boolean> = {};
+    for (const key of allowed) {
+      if (typeof body.preferences[key] === "boolean") next[key] = body.preferences[key] as boolean;
+    }
+    await sql(
+      `update users set preferences = coalesce(preferences, '{}'::jsonb) || $2::jsonb where id = $1`,
+      [user.id, JSON.stringify(next)],
+    );
+    return NextResponse.json({ ok: true, preferences: next });
+  }
   if (body.profile) {
     const name = (body.name ?? "").trim();
     if (!name) return NextResponse.json({ error: "Name is required" }, { status: 400 });

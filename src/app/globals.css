@@ -540,6 +540,7 @@ html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"]
 .si-or em { color: var(--color-text-muted); font-family: var(--font-mono); font-size: 11px; font-style: normal; line-height: 14px; }
 .si-resend { display: flex; align-items: center; justify-content: space-between; color: var(--color-text-primary); font-size: 12px; line-height: 16px; }
 .si-resend > span:first-child { color: var(--color-text-muted); }
+.si-link { background: none; border: 0; padding: 0; font: inherit; color: var(--color-text-primary); text-decoration: underline; cursor: pointer; }
 .si-error { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding: 10px 12px; border: 1px solid #FECACA; border-radius: var(--radius-control); background: #FEF2F2; color: #B91C1C; font-size: 12px; line-height: 18px; }
 .si-error strong { font-weight: 500; line-height: 16px; }
 .si-foot { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--color-surface-subtle); color: var(--color-text-muted); font-size: 12px; line-height: 16px; }
@@ -560,8 +561,10 @@ html[data-lite="true"] .frosted, html.low-power .frosted, html[data-lite="true"]
 .page-events .chip { border-color: var(--color-text-primary); background: var(--color-text-primary); color: var(--color-background); font-weight: 500; }
 .page-snippets .card { border-color: var(--lime); background: var(--color-background); }
 .page-snippets .tag-code { border: 1px solid var(--lime); border-radius: 9999px; background: var(--lime-soft); color: var(--lime-ink); }
-.page-snippets .code { background: var(--color-surface-subtle); color: var(--color-text-primary); }
+.page-snippets .grid-2 > * { min-width: 0; }
+.page-snippets .code { background: var(--color-surface-subtle); color: var(--color-text-primary); max-width: 100%; overflow-x: auto; }
 .page-snippets .code .ln { color: var(--color-text-muted); }
+.page-snippets .card { min-width: 0; }
 .page-news .news-featured { background: var(--sky-soft); border-color: var(--sky); color: var(--color-text-primary); }
 .page-news .news-featured .muted, .page-news .news-featured .secondary, .page-news .news-featured a { color: var(--color-text-secondary); }
 .page-news .tag-news { border: 1px solid var(--sky); border-radius: 9999px; background: var(--sky-soft); color: var(--color-text-secondary); }

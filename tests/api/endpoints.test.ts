@@ -762,4 +762,57 @@ describe("api endpoints", () => {
     );
     expect(saved.status).toBe(200);
   });
+
+  it("marks activity read and stores notification preferences", async () => {
+    const cookie = await signIn();
+    const prefs = await api(
+      "/api/profile",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ preferences: { weeklyDigest: false, notifyNotes: false } }),
+      },
+      cookie,
+    );
+    expect(prefs.status).toBe(200);
+    const profile = (await (await api("/api/profile", {}, cookie)).json()) as {
+      user?: { preferences?: { weeklyDigest?: boolean; notifyNotes?: boolean } };
+    };
+    expect(profile.user?.preferences?.weeklyDigest).toBe(false);
+    expect(profile.user?.preferences?.notifyNotes).toBe(false);
+    await api(
+      "/api/profile",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ preferences: { weeklyDigest: true, notifyNotes: true } }),
+      },
+      cookie,
+    );
+
+    const read = await api(
+      "/api/activity",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "readAll" }),
+      },
+      cookie,
+    );
+    expect(read.status).toBe(200);
+    const activity = (await (await api("/api/activity?limit=50", {}, cookie)).json()) as {
+      items?: Array<{ unread?: boolean }>;
+    };
+    expect((activity.items ?? []).every((row) => row.unread === false)).toBe(true);
+    const bad = await api(
+      "/api/activity",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "nope" }),
+      },
+      cookie,
+    );
+    expect(bad.status).toBe(400);
+  });
 });

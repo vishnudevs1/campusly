@@ -27,6 +27,7 @@ function WaitlistForm() {
 
   async function submit() {
     setError("");
+    if (done) return;
     if (!isAllowedEmail(email)) {
       setError(ALLOWED_EMAIL_ERROR);
       return;
@@ -56,16 +57,28 @@ function WaitlistForm() {
       {done ? (
         <p data-testid="pilot-waitlist-done">You are on the waitlist. We saved {email || "your email"}.</p>
       ) : (
-        <>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+          style={{ display: "flex", flexDirection: "column", gap: 12 }}
+        >
           <label className="label">
             VGU email
-            <input className="field" style={{ marginTop: 6 }} value={email} onChange={(event) => setEmail(event.target.value)} />
+            <input
+              className="field"
+              type="email"
+              style={{ marginTop: 6 }}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
           </label>
           {error ? <div className="alert">{error}</div> : null}
-          <button className="btn btn-primary" type="button" onClick={() => void submit()}>
+          <button className="btn btn-primary" type="submit">
             Join the waitlist
           </button>
-        </>
+        </form>
       )}
       <p className="caption">
         Have an invite? <Link href="/sign-in">Sign in</Link>

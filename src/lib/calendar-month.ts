@@ -162,31 +162,27 @@ export function groupItemsByDay(items: CalendarItem[], days: string[]): Map<stri
   return grouped;
 }
 
+function partsOf(date: Date, options: Intl.DateTimeFormatOptions): Record<string, string> {
+  const parts = new Intl.DateTimeFormat("en-US", { ...options, timeZone: CAMPUS_TZ }).formatToParts(date);
+  return Object.fromEntries(parts.map((part) => [part.type, part.value]));
+}
+
 export function formatMonthTitle(year: number, month: number): string {
-  return new Date(`${monthKey(year, month)}-01T12:00:00+05:30`).toLocaleDateString("en-IN", {
-    month: "long",
-    year: "numeric",
-    timeZone: CAMPUS_TZ,
-  });
+  const date = new Date(`${monthKey(year, month)}-01T12:00:00+05:30`);
+  const parts = partsOf(date, { month: "long", year: "numeric" });
+  return `${parts.month} ${parts.year}`;
 }
 
 export function formatDayHeading(ymd: string): string {
-  return new Date(`${ymd}T12:00:00+05:30`).toLocaleDateString("en-IN", {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-    timeZone: CAMPUS_TZ,
-  });
+  const date = new Date(`${ymd}T12:00:00+05:30`);
+  const parts = partsOf(date, { weekday: "long", day: "numeric", month: "short" });
+  return `${parts.weekday}, ${parts.day} ${parts.month}`;
 }
 
 export function formatItemTime(item: Pick<CalendarItem, "startsAt" | "allDay">): string {
   if (item.allDay) return "All day";
-  return new Date(item.startsAt).toLocaleTimeString("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone: CAMPUS_TZ,
-  });
+  const parts = partsOf(new Date(item.startsAt), { hour: "numeric", minute: "2-digit", hour12: true });
+  return `${parts.hour}:${parts.minute} ${parts.dayPeriod.toLowerCase()}`;
 }
 
 export function kindLabel(kind: CalendarItemKind): string {

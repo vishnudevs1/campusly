@@ -133,7 +133,9 @@ export function QaPanel({
           <div className="eyebrow">Questions</div>
           <h2 className="h3">Q&A on this note</h2>
         </div>
-        <span className="caption muted">{questions.length} threads</span>
+        <span className="caption muted">
+          {questions.length} {questions.length === 1 ? "thread" : "threads"}
+        </span>
       </header>
 
       {canPost && !open ? (

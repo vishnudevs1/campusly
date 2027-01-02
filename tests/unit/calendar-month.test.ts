@@ -5,6 +5,9 @@ import {
   groupItemsByDay,
   itemCoversDay,
   itemEndYmd,
+  formatDayHeading,
+  formatItemTime,
+  formatMonthTitle,
   monthBounds,
   parseMonthParam,
   shiftMonth,
@@ -92,5 +95,16 @@ describe("calendar grouping", () => {
     });
     expect(itemEndYmd(overnight)).toBe("2027-01-16");
     expect(itemCoversDay(overnight, "2027-01-17")).toBe(false);
+  });
+});
+
+describe("calendar labels", () => {
+  it("formats day headings and times with fixed punctuation across ICU versions", () => {
+    expect(formatDayHeading("2026-12-28")).toBe("Monday, 28 Dec");
+    expect(formatMonthTitle(2027, 1)).toBe("January 2027");
+    expect(formatItemTime(item({ id: "morning", startsAt: "2027-01-12T09:00:00+05:30" }))).toBe("9:00 am");
+    expect(
+      formatItemTime(item({ id: "allday", startsAt: "2027-01-12T09:00:00+05:30", allDay: true })),
+    ).toBe("All day");
   });
 });

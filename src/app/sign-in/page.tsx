@@ -150,7 +150,14 @@ export default function SignInPage() {
           maxLength={1}
           inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
-          onKeyDown={(event) => handleOtpKey(event, i)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && code.join("").length === 6) {
+              event.preventDefault();
+              void verify();
+              return;
+            }
+            handleOtpKey(event, i);
+          }}
           onKeyUp={(event) => {
             if (i < 5 && /^[0-9]$/.test(event.key) && code[i]) {
               window.setTimeout(() => {
@@ -200,18 +207,19 @@ export default function SignInPage() {
             {!emailOtp ? <div className="si-demo">Demo step — no email is sent. Use {DEMO_OTP}.</div> : null}
             <label className="si-field">
               <span>College email</span>
-              <input value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void send();
+                  }
+                }}
+              />
             </label>
             <button className="si-btn si-btn-primary" onClick={() => void send()}>
               Send 6-digit code
-            </button>
-            <div className="si-or">
-              <span />
-              <em>OR</em>
-              <span />
-            </div>
-            <button className="si-btn si-btn-secondary" onClick={() => void send()}>
-              Continue with Google Workspace
             </button>
             {domainAlert}
             {error && error !== ALLOWED_EMAIL_ERROR ? <div className="si-error">{error}</div> : null}
@@ -227,7 +235,13 @@ export default function SignInPage() {
             </button>
             <div className="si-resend">
               <span>Didn&apos;t get it?</span>
-              <span className="mono">Resend in 00:{String(seconds).padStart(2, "0")}</span>
+              {seconds > 0 ? (
+                <span className="mono">Resend in 00:{String(seconds).padStart(2, "0")}</span>
+              ) : (
+                <button type="button" className="si-link" onClick={() => void send()}>
+                  Resend code
+                </button>
+              )}
             </div>
             {error ? <div className="si-error">{error}</div> : null}
           </div>
@@ -246,18 +260,19 @@ export default function SignInPage() {
             {!emailOtp ? <div className="si-demo">Demo step — no email is sent. After you tap send, use {DEMO_OTP}.</div> : null}
             <label className="si-field">
               <span>College email</span>
-              <input value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void send();
+                  }
+                }}
+              />
             </label>
             <button className="si-btn si-btn-primary" onClick={() => void send()}>
               Send 6-digit code
-            </button>
-            <div className="si-or">
-              <span />
-              <em>OR</em>
-              <span />
-            </div>
-            <button className="si-btn si-btn-secondary" onClick={() => void send()}>
-              Continue with Google Workspace
             </button>
             {domainAlert}
             {error && error !== ALLOWED_EMAIL_ERROR ? <div className="si-error">{error}</div> : null}
@@ -275,7 +290,13 @@ export default function SignInPage() {
             </button>
             <div className="si-resend">
               <span>Didn&apos;t get it?</span>
-              <span className="mono">Resend in 00:{String(seconds).padStart(2, "0")}</span>
+              {seconds > 0 ? (
+                <span className="mono">Resend in 00:{String(seconds).padStart(2, "0")}</span>
+              ) : (
+                <button type="button" className="si-link" onClick={() => void send()}>
+                  Resend code
+                </button>
+              )}
             </div>
             {error ? <div className="si-error">{error}</div> : null}
             <div className="si-foot">

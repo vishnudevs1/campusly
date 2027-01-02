@@ -77,6 +77,7 @@ export function PlannerBoard({
   const [forms, setForms] = useState(initialForms);
   const [view, setView] = useState<"week" | "month">("week");
   const [alerts, setAlerts] = useState<number[]>([60]);
+  const [copied, setCopied] = useState(false);
 
   async function reload() {
     const res = await fetch("/api/planner");
@@ -165,9 +166,30 @@ export function PlannerBoard({
           Month
         </button>
       </div>
-      <p className="caption muted">
-        Subscribe: <a href={feed}>{feed}</a>
-      </p>
+      <section className="card space" data-testid="planner-feed">
+        <div>
+          <strong>Private .ics feed</strong>
+          <div className="caption muted">Drop this link into Google/Apple/Outlook Calendar and My week shows up there too.</div>
+        </div>
+        <div className="row">
+          <button
+            className="btn btn-secondary"
+            type="button"
+            onClick={() => {
+              const absolute = new URL(feed, window.location.origin).toString();
+              void navigator.clipboard?.writeText(absolute).then(() => {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 2000);
+              });
+            }}
+          >
+            {copied ? "Copied ✓" : "Copy feed link"}
+          </button>
+          <a className="btn btn-secondary" href={feed} target="_blank" rel="noreferrer">
+            Open .ics
+          </a>
+        </div>
+      </section>
       <div className="week-pin" data-testid="planner-pinned">
         <section className="card" data-testid="books-due-pin" style={toneVars("Library book")}>
           <div className="space">

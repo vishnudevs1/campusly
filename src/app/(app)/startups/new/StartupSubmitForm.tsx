@@ -9,11 +9,13 @@ export function StartupSubmitForm({
   defaultFounders,
   defaultContact,
   startupId,
+  heading = "Submit your startup",
   initial,
 }: {
   defaultFounders: string;
   defaultContact: string;
   startupId?: string;
+  heading?: string;
   initial?: {
     name?: string;
     oneLiner?: string;
@@ -73,17 +75,20 @@ export function StartupSubmitForm({
     <div className="page page-startups" style={{ maxWidth: 720 }}>
       <div className="space">
         <Link href="/startups" className="caption muted">
-          ← Submit your startup
+          ← Back to VGU Startups
         </Link>
         <span className="caption muted">VGU only</span>
       </div>
+      <h1 className="h1">{heading}</h1>
       <div className="alert startup-verify-note">
         Submissions are verified by Campusly admins within 24 hours before going live on VGU Startups.
       </div>
       <form onSubmit={(event) => void onSubmit(event)} className="card startup-submit" data-testid="startup-form">
         <label className="label">
           Startup logo
-          <span className="caption muted">Square PNG or SVG · max 2 MB</span>
+          <span className="caption muted" style={{ display: "block" }}>
+            Square PNG or SVG · max 2 MB
+          </span>
           <input
             className="field"
             name="logo"
@@ -166,6 +171,7 @@ export function StartupSubmitForm({
             <input
               className="field"
               name="roleTitle"
+              aria-label="Role title"
               placeholder="UI/UX Designer (Part-time)"
               value={roleTitle}
               onChange={(event) => setRoleTitle(event.target.value)}
@@ -173,6 +179,7 @@ export function StartupSubmitForm({
             <input
               className="field"
               name="roleApply"
+              aria-label="Role apply URL or founder email"
               placeholder="Apply URL or founder email"
               value={roleApply}
               onChange={(event) => setRoleApply(event.target.value)}

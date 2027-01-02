@@ -48,8 +48,12 @@ export function NoticeBoard({ canReview, canPublishOfficial }: { canReview: bool
     if (file) form.set("file", file);
     const res = await fetch("/api/notices", { method: "POST", body: form });
     const data = (await res.json()) as { error?: string };
-    if (!res.ok) setError(data.error || "Could not save");
+    if (!res.ok) {
+      setError(data.error || "Could not save");
+      return;
+    }
     setText("");
+    setUrl("");
     await load();
   }
 
@@ -67,8 +71,20 @@ export function NoticeBoard({ canReview, canPublishOfficial }: { canReview: bool
         }}
       >
         <strong>Share a notice</strong>
-        <textarea className="field textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder="Paste the notice text" />
-        <input className="field" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://vgu.ac.in/..." />
+        <textarea
+          className="field textarea"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          placeholder="Paste the notice text"
+          aria-label="Notice text"
+        />
+        <input
+          className="field"
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          placeholder="https://vgu.ac.in/..."
+          aria-label="Notice link"
+        />
         <input
           className="field"
           type="file"
@@ -151,6 +167,12 @@ export function NoticeBoard({ canReview, canPublishOfficial }: { canReview: bool
             </section>
           ))
         : null}
+      {published.length === 0 && !canReview ? (
+        <div className="empty card">
+          <strong>No notices yet</strong>
+          <p>Got an official notice? Paste the text or drop a photo and share it with campus.</p>
+        </div>
+      ) : null}
       {published.map((item) => (
         <article key={item.id} className="card">
           <span className="chip">{item.badge}</span>

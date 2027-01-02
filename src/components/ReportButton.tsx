@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { REPORT_CATEGORIES } from "@/lib/grievance";
 
-export function ReportButton({ targetKind, targetId }: { targetKind: string; targetId: string }) {
+export function ReportButton({ targetKind, targetId, label = "Report" }: { targetKind: string; targetId: string; label?: string }) {
   const [open, setOpen] = useState(false);
   const [ticket, setTicket] = useState("");
   return (
     <div>
       <button className="btn btn-ghost" type="button" onClick={() => setOpen((value) => !value)}>
-        Report
+        {label}
       </button>
       {open ? (
         <form
