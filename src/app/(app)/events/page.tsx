@@ -5,6 +5,7 @@ import { canApproveContent } from "@/lib/content-approval";
 import { sql, sqlAs } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { EventsBoard, type EventCard } from "./EventsBoard";
+import { HostingBoard, type HostedEvent } from "./HostingBoard";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +15,11 @@ export default async function EventsPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const { tab: rawTab } = await searchParams;
-  const tab = rawTab === "rsvps" ? "rsvps" : "all";
+  const tab = rawTab === "rsvps" ? "rsvps" : rawTab === "hosting" ? "hosting" : "all";
   const user = await getSessionUser();
   const events = await sql<EventCard>(
-    `select id, title, starts_at, place, campus, category, going, attached_snippet_id, ends_at, multi_day, official
+    `select id, title, description, starts_at, ends_at, place, campus, category, going, host, source_url,
+            attached_snippet_id, multi_day, official
      from events where college_id = 'col-vgu' and approval_status = 'approved' and deleted_at is null and hidden = false
      order by starts_at asc`,
   );
@@ -34,6 +36,33 @@ export default async function EventsPage({
   const rsvps = user
     ? await sql<{ event_id: string; status: string }>("select event_id, status from rsvps where user_id = $1", [user.id])
     : [];
+  const hostedRows = user
+    ? await sql<Omit<HostedEvent, "attendees">>(
+        `select e.id, e.title, e.starts_at, e.ends_at, e.place, e.category, e.official, e.approval_status,
+                (select count(*)::int from rsvps r where r.event_id = e.id and r.status = 'going') as going,
+                (select count(*)::int from rsvps r where r.event_id = e.id and r.status = 'interested') as interested
+         from events e
+         where e.author_id = $1 and e.deleted_at is null and e.hidden = false
+         order by e.starts_at desc limit 50`,
+        [user.id],
+      )
+    : [];
+  const attendees = hostedRows.length
+    ? await sql<{ event_id: string; name: string; status: string }>(
+        `select r.event_id, u.name, r.status
+         from rsvps r
+         join users u on u.id = r.user_id
+         join events e on e.id = r.event_id
+         where e.author_id = $1 and e.deleted_at is null
+         order by r.event_id asc, case when r.status = 'going' then 0 else 1 end, u.name asc
+         limit 200`,
+        [user!.id],
+      )
+    : [];
+  const hosted: HostedEvent[] = hostedRows.map((event) => ({
+    ...event,
+    attendees: attendees.filter((person) => person.event_id === event.id),
+  }));
   const visibleEvents = tab === "rsvps" ? events.filter((event) => rsvps.some((rsvp) => rsvp.event_id === event.id)) : events;
   return (
     <div className="page page-events">
@@ -52,6 +81,11 @@ export default async function EventsPage({
             <Link href="/events?tab=rsvps" className={tab === "rsvps" ? "on" : ""}>
               My RSVPs ({rsvps.length})
             </Link>
+            {user ? (
+              <Link href="/events?tab=hosting" className={tab === "hosting" ? "on" : ""}>
+                Hosting ({hosted.length})
+              </Link>
+            ) : null}
           </>
         }
       />
@@ -65,8 +99,10 @@ export default async function EventsPage({
           meta: `${new Date(event.starts_at).toLocaleString("en-IN")} · ${event.place} · ${event.author}`,
         }))}
       />
-      {visibleEvents.length === 0 ? (
-        <div className="empty card">
+      {tab === "hosting" ? (
+        <HostingBoard events={hosted} />
+      ) : visibleEvents.length === 0 ? (
+        <div className="empty card ev-empty">
           <strong>{tab === "rsvps" ? "No RSVPs yet" : "No campus events yet"}</strong>
           <p>{tab === "rsvps" ? "RSVP to a campus event and it will show up here." : "Host the first meetup for your VGU batch."}</p>
           <Link href={tab === "rsvps" ? "/events" : "/events/new"} className="btn btn-primary">
