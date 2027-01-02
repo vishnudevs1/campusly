@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CalendarWeekPrompt } from "@/components/CalendarConnect";
+import { DateTimePicker } from "@/components/DateTimePicker";
 import { ReminderSetup } from "@/components/ReminderSetup";
 import { StudyTimer } from "@/components/StudyTimer";
 import { googleCalendarUrl } from "@/lib/planner-links";
@@ -341,7 +342,7 @@ export function PlannerBoard({
           <option>Form</option>
           <option>Other</option>
         </select>
-        <input className="field" name="startsAt" type="datetime-local" defaultValue={prefill?.startsAt?.slice(0, 16)} aria-label="Reminder time" required />
+        <DateTimePicker name="startsAt" defaultValue={prefill?.startsAt} ariaLabel="Reminder time" />
         <select className="field" name="repeat" defaultValue="none" aria-label="Reminder repeat">
           <option value="none">Does not repeat</option>
           <option value="daily">Daily</option>
